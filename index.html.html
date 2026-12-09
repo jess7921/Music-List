@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>내 음반 컬렉션 매니저 (LP / CD / TAPE)</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #121212; color: #f3f4f6; padding: 20px; }
+    .container { max-width: 720px; margin: 0 auto; }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; flex-wrap: wrap; }
+    h1 { font-size: 1.4rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .sync-badge { font-size: 0.76rem; padding: 4px 9px; border-radius: 12px; background: #1f2937; color: #9ca3af; border: 1px solid #374151; }
+    .sync-badge.synced { color: #34d399; border-color: #065f46; background: #064e3b; }
+    .sync-badge.syncing { color: #fbbf24; border-color: #92400e; background: #451a03; }
+    .btn-settings { background: #1e1e1e; border: 1px solid #333; color: #9ca3af; padding: 6px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .btn-settings:hover { border-color: #6b7280; color: #fff; }
+
+    .card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .hidden { display: none !important; }
+
+    .setting-label { display: block; font-size: 0.78rem; color: #9ca3af; margin-bottom: 4px; font-weight: 600; }
+    .api-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .api-row input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #121212; color: #fff; font-size: 0.88rem; }
+    .btn { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-demo { background: #374151; color: #e5e7eb; font-size: 0.82rem; padding: 7px 12px; }
+
+    .media-group { display: flex; gap: 8px; margin-bottom: 14px; }
+    .media-btn { flex: 1; padding: 12px; border-radius: 8px; border: 2px solid #333; background: #181818; color: #9ca3af; font-weight: 700; cursor: pointer; }
+    .media-btn.active { border-color: #f59e0b; background: #292012; color: #fbbf24; }
+
+    .upload-box { display: block; width: 100%; padding: 20px; text-align: center; border: 2px dashed #444; border-radius: 10px; cursor: pointer; background: #181818; color: #d1d5db; font-weight: 600; }
+    .upload-box:hover { border-color: #3b82f6; color: #fff; }
+    #fileInput { display: none; }
+    .upload-option { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.82rem; color: #9ca3af; cursor: pointer; }
+    .upload-option input { accent-color: #f59e0b; }
+    #status { margin-top: 10px; font-size: 0.9rem; color: #fbbf24; min-height: 20px; }
+
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-tab { padding: 6px 12px; border-radius: 20px; border: 1px solid #444; background: transparent; color: #9ca3af; cursor: pointer; font-size: 0.85rem; }
+    .filter-tab.active { background: #f3f4f6; color: #121212; font-weight: 700; border-color: #f3f4f6; }
+
+    .genre-bar { background: #181818; border: 1px solid #2c2c2c; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .genre-tab { padding: 5px 11px; border-radius: 16px; border: 1px solid #374151; background: #1e1e1e; color: #9ca3af; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+    .genre-tab.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+
+    .album-item { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; padding: 14px; margin-bottom: 12px; cursor: pointer; }
+    .album-item:hover { border-color: #4b5563; background: #232323; }
+    .album-main { display: flex; gap: 16px; align-items: center; }
+    .album-thumb-wrap { width: 104px; height: 104px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: #2a2a2a; border: 1px solid #444; cursor: zoom-in; }
+    .album-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .album-info { flex: 1; min-width: 0; }
+    .album-header { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 4px; }
+    .badge-media { font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #374151; color: #fbbf24; }
+    .badge-genre { font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #1e3a8a; color: #93c5fd; border: 1px solid #2563eb; }
+    .badge-dup { font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #065f46; color: #6ee7b7; }
+    .album-title { font-size: 1.1rem; font-weight: 700; color: #fff; }
+    .album-meta { font-size: 0.9rem; color: #9ca3af; margin-bottom: 6px; }
+    .stars { color: #fbbf24; font-size: 0.95rem; margin-bottom: 6px; }
+    .must-listen { font-size: 0.9rem; color: #ef4444; font-weight: 600; margin-top: 4px; }
+    .track-hint { font-size: 0.78rem; color: #6b7280; margin-top: 6px; }
+
+    .card-btns { display: flex; flex-direction: column; gap: 6px; align-self: flex-start; }
+    .action-link-btn { background: none; border: none; color: #6b7280; cursor: pointer; font-size: 0.82rem; padding: 3px 6px; text-align: right; }
+    .action-link-btn:hover { color: #fbbf24; }
+    .action-link-btn.del:hover { color: #ef4444; }
+
+    .edit-info-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid #333; cursor: default; }
+    .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .edit-grid input, .edit-grid select { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #444; background: #121212; color: #fff; font-size: 0.85rem; }
+
+    .tracklist-box { display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid #333; cursor: default; }
+    .tracklist-box.open { display: block; }
+    .tracklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    .tracklist-title { font-size: 0.86rem; font-weight: 700; color: #fbbf24; }
+    .track-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-small { background: #2a2a2a; border: 1px solid #444; color: #d1d5db; font-size: 0.75rem; padding: 4px 9px; border-radius: 6px; cursor: pointer; }
+    .btn-small:hover { border-color: #fbbf24; color: #fbbf24; }
+
+    .sides-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .side-block { background: #161616; border: 1px solid #2c2c2c; border-radius: 8px; padding: 10px 12px; }
+    .side-label { font-size: 0.8rem; font-weight: 700; color: #93c5fd; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid #2a2a2a; }
+    .tracklist-ul { list-style: none; padding: 0; margin: 0; }
+    .tracklist-ul li { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.85rem; color: #d1d5db; padding: 4px 0; border-bottom: 1px solid #1f1f1f; }
+    .tracklist-ul li:last-child { border-bottom: none; }
+    .tracklist-ul li.must-listen-track .track-name { color: #f87171; font-weight: 700; }
+    .track-name { flex: 1; min-width: 0; word-break: break-word; }
+
+    .track-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .btn-hot { background: #222; border: 1px solid #3a3a3a; color: #666; width: 24px; height: 24px; border-radius: 5px; font-size: 0.72rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; filter: grayscale(1); opacity: 0.55; }
+    .btn-hot.active { background: #3b1414; border-color: #ef4444; filter: none; opacity: 1; }
+    .btn-preview { background: #262626; border: 1px solid #404040; color: #e5e7eb; width: 25px; height: 24px; border-radius: 5px; font-size: 0.68rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-preview.playing { background: #f59e0b; border-color: #f59e0b; color: #121212; font-weight: 700; }
+    .btn-apple { background: #2a161b; border: 1px solid #7f1d1d; color: #fb7185; width: 25px; height: 24px; border-radius: 5px; font-size: 0.72rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-apple:hover { background: #fa243c; border-color: #fa243c; color: #fff; }
+
+    .tracklist-empty { font-size: 0.85rem; color: #9ca3af; }
+    .track-editor { width: 100%; min-height: 150px; background: #121212; color: #f3f4f6; border: 1px solid #444; border-radius: 8px; padding: 10px; font-size: 0.85rem; line-height: 1.5; font-family: monospace; margin-bottom: 8px; }
+    .editor-hint { font-size: 0.75rem; color: #9ca3af; margin-bottom: 8px; }
+
+    /* 자켓 확대 모달 */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 999; justify-content: center; align-items: center; padding: 20px; cursor: zoom-out; }
+    .modal.open { display: flex; }
+    .modal img { max-width: 90vw; max-height: 85vh; border-radius: 12px; }
+
+    /* iTunes 후보 5개 선택 팝업 */
+    .picker-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 1000; justify-content: center; align-items: center; padding: 16px; }
+    .picker-modal.open { display: flex; }
+    .picker-box { width: 100%; max-width: 540px; max-height: 88vh; background: #1c1c1c; border: 1px solid #374151; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+    .picker-header { display: flex; justify-content: space-between; align-items: center; }
+    .picker-header h3 { margin: 0; font-size: 1.05rem; color: #fbbf24; }
+    .picker-close { background: none; border: none; color: #9ca3af; font-size: 1.2rem; cursor: pointer; padding: 2px 6px; }
+    .picker-close:hover { color: #fff; }
+    .picker-search-row { display: flex; gap: 8px; }
+    .picker-search-row input { flex: 1; padding: 9px 11px; border-radius: 8px; border: 1px solid #444; background: #121212; color: #fff; font-size: 0.88rem; }
+    .picker-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+    .picker-item { display: flex; gap: 12px; align-items: center; background: #141414; border: 1px solid #2e2e2e; border-radius: 10px; padding: 10px; cursor: pointer; transition: 0.15s; text-align: left; }
+    .picker-item:hover { border-color: #fbbf24; background: #222; }
+    .picker-item img { width: 64px; height: 64px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: #2a2a2a; }
+    .picker-item-info { flex: 1; min-width: 0; }
+    .picker-item-title { font-size: 0.94rem; font-weight: 700; color: #fff; margin-bottom: 3px; word-break: break-word; }
+    .picker-item-sub { font-size: 0.82rem; color: #9ca3af; }
+    .picker-status { text-align: center; color: #9ca3af; font-size: 0.88rem; padding: 24px 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <h1>🎵 내 음반 컬렉션</h1>
+      <div class="top-actions">
+        <span id="syncBadge" class="sync-badge">로컬 저장</span>
+        <button id="syncNowBtn" class="btn-settings hidden" onclick="pullFromSheet(true)" title="구글 시트 동기화">🔄</button>
+        <button class="btn-settings" onclick="toggleApiCard()">⚙️ 설정</button>
+      </div>
+    </div>
+
+    <div id="apiCard" class="card">
+      <label class="setting-label">🔑 Gemini API 키</label>
+      <div class="api-row"><input type="password" id="apiKey" placeholder="Gemini API 키 입력" /></div>
+      <label class="setting-label">☁️ 구글 스프레드시트 동기화 URL (선택)</label>
+      <div class="api-row"><input type="text" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
+        <button class="btn btn-demo" onclick="runDemoScan()">🧪 샘플 LP 테스트</button>
+        <button class="btn btn-primary" onclick="saveSettings()">설정 저장</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="media-group">
+        <button class="media-btn active" onclick="selectMedia('LP', this)">LP</button>
+        <button class="media-btn" onclick="selectMedia('CD', this)">CD</button>
+        <button class="media-btn" onclick="selectMedia('TAPE', this)">TAPE</button>
+      </div>
+      <label class="upload-box" for="fileInput">📷 앨범 앞면 사진 찍기 / 파일 선택 (<span id="selectedMediaLabel">LP</span>)</label>
+      <input type="file" id="fileInput" accept="image/*" capture="environment" onchange="handleImageUpload(event)" />
+      <label class="upload-option">
+        <input type="checkbox" id="keepUploadedCover" />
+        <span>공식 자켓 대신 내가 찍은 사진 그대로 유지하기</span>
+      </label>
+      <div id="status"></div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="setFilter('ALL', this)">전체</button>
+        <button class="filter-tab" onclick="setFilter('LP', this)">LP</button>
+        <button class="filter-tab" onclick="setFilter('CD', this)">CD</button>
+        <button class="filter-tab" onclick="setFilter('TAPE', this)">TAPE</button>
+      </div>
+      <span id="totalCount" style="font-size:0.85rem; color:#9ca3af;">총 0장</span>
+    </div>
+
+    <div class="genre-bar">
+      <button class="genre-tab active" onclick="setGenreFilter('ALL', this)">전체 장르</button>
+      <button class="genre-tab" onclick="setGenreFilter('JAZZ', this)">JAZZ</button>
+      <button class="genre-tab" onclick="setGenreFilter('POP', this)">POP</button>
+      <button class="genre-tab" onclick="setGenreFilter('K-POP', this)">K-POP</button>
+      <button class="genre-tab" onclick="setGenreFilter('ROCK', this)">ROCK</button>
+      <button class="genre-tab" onclick="setGenreFilter('CLASSICAL', this)">CLASSICAL</button>
+      <button class="genre-tab" onclick="setGenreFilter('OST', this)">OST</button>
+      <button class="genre-tab" onclick="setGenreFilter('INDIE', this)">INDIE</button>
+      <button class="genre-tab" onclick="setGenreFilter('기타', this)">기타</button>
+    </div>
+
+    <div id="albumList"></div>
+  </div>
+
+  <!-- 자켓 확대 모달 -->
+  <div id="coverModal" class="modal" onclick="closeModal()"><img id="modalImg" src="" alt="자켓 확대" /></div>
+
+  <!-- iTunes 공식 DB 후보 5개 선택 팝업 -->
+  <div id="pickerModal" class="picker-modal" onclick="closePickerModal()">
+    <div class="picker-box" onclick="event.stopPropagation()">
+      <div class="picker-header">
+        <h3>💿 공식 DB에서 맞는 앨범 선택 (상위 5개)</h3>
+        <button class="picker-close" onclick="closePickerModal()">✕</button>
+      </div>
+      <div class="picker-search-row">
+        <input type="text" id="pickerSearchInput" placeholder="영문 아티스트명·앨범명으로 검색 (예: Seong-Jin Cho Chopin)" onkeydown="if(event.key==='Enter') runPickerSearch()" />
+        <button class="btn btn-primary" style="padding:8px 14px; font-size:0.85rem;" onclick="runPickerSearch()">검색</button>
+      </div>
+      <div id="pickerList" class="picker-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    const STANDARD_GENRES = ['JAZZ', 'POP', 'K-POP', 'ROCK', 'CLASSICAL', 'OST', 'INDIE', '기타'];
+    let selectedMedia = 'LP', currentFilter = 'ALL', currentGenre = 'ALL';
+    let albums = JSON.parse(localStorage.getItem('my_albums_v1') || '[]');
+
+    // 팝업 선택용 상태
+    let pickerTargetAlbumId = null;
+    let pickerCandidates = [];
+    let pickerStoreParams = '&country=KR';
+
+    const previewAudio = new Audio();
+    let activePlayBtn = null;
+    previewAudio.addEventListener('ended', () => {
+      if (activePlayBtn) { activePlayBtn.classList.remove('playing'); activePlayBtn.innerText = '▶'; activePlayBtn = null; }
+    });
+
+    const FALLBACK_COVER = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#1f2937"/><circle cx="100" cy="100" r="78" fill="#111" stroke="#374151" stroke-width="4"/><circle cx="100" cy="100" r="28" fill="#f59e0b"/><circle cx="100" cy="100" r="7" fill="#111"/></svg>`
+    );
+
+    const hasKorean = (s) => /[가-힣]/.test(s || '');
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const stripNum = (s) => String(s || '').replace(/^[A-Za-z]?\d+[\.\-\)\s]+/, '').trim();
+    const cleanKey = (s) => stripNum(s).toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+
+    const savedKey = localStorage.getItem('gemini_api_key') || '';
+    const savedSheetUrl = localStorage.getItem('sheet_sync_url') || '';
+    document.getElementById('apiKey').value = savedKey;
+    document.getElementById('sheetUrl').value = savedSheetUrl;
+    if (savedKey) document.getElementById('apiCard').classList.add('hidden');
+
+    renderList();
+    if (savedSheetUrl) { document.getElementById('syncNowBtn').classList.remove('hidden'); pullFromSheet(false); }
+
+    function setSyncBadge(state, text) {
+      const b = document.getElementById('syncBadge');
+      b.className = 'sync-badge' + (state ? ' ' + state : '');
+      b.innerText = text;
+    }
+
+    function toggleApiCard() { document.getElementById('apiCard').classList.toggle('hidden'); }
+
+    async function saveSettings() {
+      const key = document.getElementById('apiKey').value.trim();
+      const sheetUrl = document.getElementById('sheetUrl').value.trim();
+      localStorage.setItem('gemini_api_key', key);
+      localStorage.setItem('sheet_sync_url', sheetUrl);
+      if (key) document.getElementById('apiCard').classList.add('hidden');
+      if (sheetUrl) {
+        document.getElementById('syncNowBtn').classList.remove('hidden');
+        if (albums.length > 0) await pushToSheet(); else await pullFromSheet(false);
+        alert('설정이 저장되고 구글 시트와 동기화되었습니다!');
+      } else {
+        document.getElementById('syncNowBtn').classList.add('hidden');
+        setSyncBadge('', '로컬 저장');
+        alert('설정이 저장되었습니다!');
+      }
+    }
+
+   async function pullFromSheet(showAlert) {
+      const sheetUrl = localStorage.getItem('sheet_sync_url');
+      if (!sheetUrl) return;
+      const badge = document.getElementById('syncBadge');
+      setSyncBadge('syncing', '🔄 불러오는 중...');
+      badge.title = '';
+      try {
+        const sep = sheetUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${sheetUrl}${sep}t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow',
+          cache: 'no-store'
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('시트 응답이 JSON이 아닙니다. Apps Script 배포 권한이 [모든 사용자]인지 확인하세요.');
+        }
+
+        if (data.status === 'ok' && Array.isArray(data.albums)) {
+          if (data.albums.length === 0 && albums.length > 0) {
+            await pushToSheet();
+            return;
+          }
+          albums = data.albums;
+          localStorage.setItem('my_albums_v1', JSON.stringify(albums));
+          renderList();
+          setSyncBadge('synced', '☁️ 동기화됨');
+          if (showAlert) alert('구글 시트에서 최신 목록을 불러왔습니다!');
+        } else {
+          throw new Error(data.message || '시트 데이터 형식이 올바르지 않습니다.');
+        }
+      } catch (e) {
+        setSyncBadge('', '⚠️ 불러오기 실패');
+        badge.title = e.message;
+        if (showAlert) alert(`구글 시트 불러오기 실패:\n${e.message}`);
+      }
+    }
+
+    async function pushToSheet() {
+      const sheetUrl = localStorage.getItem('sheet_sync_url');
+      if (!sheetUrl) return;
+      const badge = document.getElementById('syncBadge');
+      setSyncBadge('syncing', '☁️ 저장 중...');
+      badge.title = '';
+      try {
+        const res = await fetch(sheetUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ albums })
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('시트 저장 응답 오류 (Apps Script [모든 사용자] 권한 확인 필요)');
+        }
+        if (data.status === 'ok') {
+          setSyncBadge('synced', '☁️ 동기화됨');
+        } else {
+          throw new Error(data.message || '시트 저장 거부됨');
+        }
+      } catch (e) {
+        setSyncBadge('', '⚠️ 저장 실패');
+        badge.title = e.message;
+      }
+    }
+
+    function togglePreview(btn, url) {
+      if (!url) return;
+      if (activePlayBtn === btn && !previewAudio.paused) {
+        previewAudio.pause(); btn.classList.remove('playing'); btn.innerText = '▶'; activePlayBtn = null; return;
+      }
+      if (activePlayBtn) { activePlayBtn.classList.remove('playing'); activePlayBtn.innerText = '▶'; }
+      previewAudio.src = url;
+      previewAudio.play().catch(() => {});
+      btn.classList.add('playing'); btn.innerText = '⏹'; activePlayBtn = btn;
+    }
+
+    function selectMedia(type, btn) {
+      selectedMedia = type;
+      document.querySelectorAll('.media-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('selectedMediaLabel').innerText = type;
+    }
+
+    function setFilter(type, btn) {
+      currentFilter = type;
+      document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderList();
+    }
+
+    function setGenreFilter(genre, btn) {
+      currentGenre = genre;
+      document.querySelectorAll('.genre-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderList();
+    }
+
+    function openModal(src) { document.getElementById('modalImg').src = src; document.getElementById('coverModal').classList.add('open'); }
+    function closeModal() { document.getElementById('coverModal').classList.remove('open'); }
+
+    function normalizeGenre(raw) {
+      if (!raw) return '기타';
+      const g = raw.toUpperCase().trim();
+      if (g.includes('JAZZ') || g.includes('재즈')) return 'JAZZ';
+      if (g.includes('K-POP') || g.includes('KPOP') || g.includes('케이팝') || g.includes('가요')) return 'K-POP';
+      if (g.includes('POP') || g.includes('팝')) return 'POP';
+      if (g.includes('ROCK') || g.includes('록') || g.includes('락') || g.includes('METAL')) return 'ROCK';
+      if (g.includes('CLASSICAL') || g.includes('클래식')) return 'CLASSICAL';
+      if (g.includes('OST') || g.includes('SOUNDTRACK')) return 'OST';
+      if (g.includes('INDIE') || g.includes('인디')) return 'INDIE';
+      return STANDARD_GENRES.includes(g) ? g : '기타';
+    }
+
+    function isMustListenTrack(trackStr, mustListen) {
+      if (!trackStr || !mustListen) return false;
+      const list = Array.isArray(mustListen) ? mustListen : String(mustListen).split(',').map(s => s.trim()).filter(Boolean);
+      const ct = cleanKey(trackStr);
+      if (!ct) return false;
+      return list.some(item => {
+        const ci = cleanKey(item);
+        if (!ci) return false;
+        return ci.length === 1 ? ct === ci : (ct.includes(ci) || ci.includes(ct));
+      });
+    }
+
+    function getMatchedMustListen(album) {
+      const tracks = album.tracks || [];
+      if (tracks.length === 0) return Array.isArray(album.mustListen) ? album.mustListen : [];
+      const matched = [];
+      tracks.forEach(g => {
+        const list = (g && g.songs) ? g.songs : [g];
+        list.forEach(s => {
+          const title = typeof s === 'string' ? s : (s.title || '');
+          if (isMustListenTrack(title, album.mustListen)) {
+            const pure = stripNum(title);
+            if (pure && !matched.includes(pure)) matched.push(pure);
+          }
+        });
+      });
+      return matched;
+    }
+
+    function toggleMustListen(id, rawSongTitle) {
+      const album = albums.find(a => a.id === id);
+      if (!album) return;
+      const pure = stripNum(rawSongTitle);
+      const current = getMatchedMustListen(album);
+      const idx = current.findIndex(item => cleanKey(item) === cleanKey(pure) || cleanKey(pure).includes(cleanKey(item)));
+      if (idx >= 0) current.splice(idx, 1);
+      else current.push(pure);
+
+      album.mustListen = current;
+      saveAndRender();
+      document.getElementById(`tracks-${id}`)?.classList.add('open');
+    }
+
+    function isBonusOrAlternateTrack(trackName) {
+      return /bonus\s*track|alternate\s*take|outtake|rehearsal|previously\s*unreleased|studio\s*chatter|demo\s*version|\(alt\.|\(alternate|\(bonus/i.test(trackName || '');
+    }
+
+    function getBaseTrackName(trackName) {
+      return (trackName || '').replace(/\([^)]*\)/g, '').replace(/\[[^\]]*\]/g, '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+    }
+// iTunes rawSongs를 LP(Side A/B) 또는 CD(Disc) 형식으로 포맷
+    function formatItunesSongs(rawSongs, media) {
+      const toSongObj = (s, num) => ({ title: `${num}. ${s.trackName}`, previewUrl: s.previewUrl || '', appleMusicUrl: s.trackViewUrl || '' });
+      let formattedTracks = [];
+
+      if (media === 'LP' || media === 'TAPE') {
+        const seen = new Set(), mainSongs = [];
+        for (const s of rawSongs) {
+          if (isBonusOrAlternateTrack(s.trackName)) continue;
+          const base = getBaseTrackName(s.trackName);
+          if (base && seen.has(base)) continue;
+          if (base) seen.add(base);
+          mainSongs.push(s);
+        }
+        const target = mainSongs.length >= 2 ? mainSongs : rawSongs;
+        if (target.length >= 14) {
+          const chunk = Math.ceil(target.length / 4);
+          ['Side A', 'Side B', 'Side C', 'Side D'].forEach((label, idx) => {
+            const part = target.slice(idx * chunk, (idx + 1) * chunk);
+            if (part.length > 0) formattedTracks.push({ side: label, songs: part.map((s, i) => toSongObj(s, i + 1)) });
+          });
+        } else {
+          const half = Math.ceil(target.length / 2);
+          formattedTracks.push({ side: 'Side A', songs: target.slice(0, half).map((s, i) => toSongObj(s, i + 1)) });
+          if (target.length > half) formattedTracks.push({ side: 'Side B', songs: target.slice(half).map((s, i) => toSongObj(s, i + 1)) });
+        }
+      } else {
+        const discMap = {};
+        rawSongs.forEach(s => {
+          const d = s.discNumber || 1;
+          if (!discMap[d]) discMap[d] = [];
+          discMap[d].push(toSongObj(s, s.trackNumber || discMap[d].length + 1));
+        });
+        const keys = Object.keys(discMap).sort((a, b) => a - b);
+        formattedTracks = keys.map(d => ({ side: keys.length > 1 ? `Disc ${d}` : 'Tracklist', songs: discMap[d] }));
+      }
+      return formattedTracks;
+    }
+
+    async function localizeTracksToKorean(title, artist, mustListen, genre, formattedTracks, forceRun = false) {
+      const apiKey = localStorage.getItem('gemini_api_key');
+      if (!apiKey || !Array.isArray(formattedTracks) || formattedTracks.length === 0) return { tracks: formattedTracks, error: null };
+
+      const mustText = Array.isArray(mustListen) ? mustListen.join(' ') : (mustListen || '');
+      const isKoreanAlbum = forceRun || hasKorean(title) || hasKorean(artist) || hasKorean(mustText) || normalizeGenre(genre) === 'K-POP';
+      if (!isKoreanAlbum) return { tracks: formattedTracks, error: null };
+
+      const flatRefs = [];
+      formattedTracks.forEach(group => {
+        (group.songs || []).forEach((song, idx) => {
+          const fullTitle = typeof song === 'string' ? song : (song.title || '');
+          const m = fullTitle.match(/^(\d+\.\s*)(.*)$/);
+          flatRefs.push({ group, idx, song, prefix: m ? m[1] : `${idx + 1}. `, rawTitle: m ? m[2] : fullTitle });
+        });
+      });
+
+      const koCount = flatRefs.filter(r => hasKorean(r.rawTitle)).length;
+      if (!forceRun && (flatRefs.length === 0 || koCount >= flatRefs.length / 2)) return { tracks: formattedTracks, error: null };
+
+      try {
+        if (!forceRun) await sleep(600);
+        const numberedInput = flatRefs.map((r, i) => `${i + 1}. ${r.rawTitle}`).join('\n');
+        const prompt = `한국 음반 "${title}" (아티스트: "${artist}")의 영문 표기 수록곡 목록이야.
+절대 영어를 기계적으로 직역하지 말고, 실제 한국에 발매된 이 음반의 **정확한 공식 한국어 곡명**(예: 가면, 챠우챠우, 귀향, 누가?, 오랜만의 외출, 사수자리 등)으로 바꿔줘.
+하이픈(-) 뒤에 붙는 긴 부제나 가사 설명은 모두 빼고 핵심 곡명만 짧고 깔끔하게 적어줘.
+순서대로 정확히 ${flatRefs.length}개의 문자열 배열만 JSON으로 출력해.
+
+입력 목록:
+${numberedInput}
+
+출력 JSON 형식:
+{ "titles": ["곡명1", "곡명2"] }`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
+        });
+        const data = await res.json();
+        if (data.error) return { tracks: formattedTracks, error: data.error.message };
+
+        const rawText = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().replace(/^```json\s*/i, '').replace(/```$/, '').trim();
+        const parsed = JSON.parse(rawText);
+        const titles = Array.isArray(parsed) ? parsed : parsed.titles;
+
+        if (Array.isArray(titles) && titles.length > 0) {
+          const count = Math.min(titles.length, flatRefs.length);
+          for (let i = 0; i < count; i++) {
+            let cleanKo = String(titles[i] || '').replace(/^\d+\.\s*/, '').trim();
+            if (cleanKo.includes(' - ') && cleanKo.split(' - ')[1].length > 8) {
+              cleanKo = cleanKo.split(' - ')[0].trim();
+            }
+            if (!cleanKo) continue;
+            const ref = flatRefs[i];
+            const newTitle = `${ref.prefix}${cleanKo}`;
+            if (typeof ref.song === 'object' && ref.song !== null) ref.song.title = newTitle;
+            else ref.group.songs[ref.idx] = newTitle;
+          }
+        }
+        return { tracks: formattedTracks, error: null };
+      } catch (e) {
+        return { tracks: formattedTracks, error: e.message };
+      }
+    }
+
+    async function convertTracksKoreanNow(id) {
+      const album = albums.find(a => a.id === id);
+      if (!album || !album.tracks || album.tracks.length === 0) return;
+      if (!localStorage.getItem('gemini_api_key')) { document.getElementById('apiCard').classList.remove('hidden'); alert('먼저 설정에서 API 키를 입력해 주세요!'); return; }
+
+      document.getElementById(`tracks-content-${id}`).innerHTML = `<div class="tracklist-empty">🇰🇷 공식 한국어 곡명으로 변환 중...</div>`;
+      const result = await localizeTracksToKorean(album.title, album.artist, album.mustListen, album.genre, album.tracks, true);
+      if (result.error) alert(`한글 변환 오류:\n${result.error}`);
+      else { album.tracks = result.tracks; saveAndRender(); }
+      document.getElementById(`tracks-${id}`)?.classList.add('open');
+    }
+    let jsonpSeq = 0;
+    function fetchJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cb = 'itunes_cb_' + Date.now() + '_' + (++jsonpSeq);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => { cleanup(); reject(new Error('iTunes 응답 시간 초과')); }, 8000);
+        function cleanup() { clearTimeout(timer); delete window[cb]; if (script.parentNode) script.parentNode.removeChild(script); }
+        window[cb] = (d) => { cleanup(); resolve(d); };
+        script.onerror = () => { cleanup(); reject(new Error('iTunes 로드 실패')); };
+        script.src = `${url}${url.includes('?') ? '&' : '?'}callback=${cb}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    // 한·영 혼합 검색어에서 [전체 / 순수 한글 / 순수 영문 / 숫자 제거 버전] 쿼리 목록 자동 생성
+    function buildSearchVariants(rawQueries) {
+      const candidates = [];
+      for (const raw of rawQueries) {
+        if (!raw) continue;
+        const cleaned = String(raw).replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!cleaned) continue;
+
+        const koWithNum = (cleaned.match(/[가-힣0-9]+/g) || []).join(' ').trim();
+        const koPure = (cleaned.match(/[가-힣]+/g) || []).join(' ').trim();
+        const enWithNum = (cleaned.match(/[a-zA-Z0-9'&-]+/g) || []).join(' ').trim();
+        const enPure = (cleaned.match(/[a-zA-Z'&-]+/g) || []).join(' ').trim();
+
+        candidates.push(cleaned, koWithNum, koPure, enWithNum, enPure);
+      }
+
+      const seen = new Set();
+      return candidates.filter(q => {
+        const key = q.toLowerCase().replace(/\s+/g, ' ').trim();
+        if (!key || seen.has(key) || /^[a-z0-9]$/i.test(key)) return false;
+        seen.add(key);
+        return true;
+      }).slice(0, 5);
+    }
+
+    function scoreItunesCandidate(item, targetTitles, targetArtists, queryTokens, year) {
+      const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+      const name = item.collectionName || '';
+      const rArtist = item.artistName || '';
+      const normName = norm(name);
+      const normArtist = norm(rArtist);
+      let score = 0;
+
+      let bestTitleScore = 0;
+      for (const t of targetTitles) {
+        const nt = norm(t);
+        if (!nt) continue;
+        if (normName === nt) bestTitleScore = Math.max(bestTitleScore, 110);
+        else if (normName.startsWith(nt) || nt.startsWith(normName)) bestTitleScore = Math.max(bestTitleScore, 85);
+        else if (normName.includes(nt) || (nt.length >= 3 && nt.includes(normName))) bestTitleScore = Math.max(bestTitleScore, 65);
+      }
+      score += bestTitleScore;
+
+      let bestArtistScore = 0;
+      for (const a of targetArtists) {
+        const na = norm(a);
+        if (!na) continue;
+        if (normArtist === na) bestArtistScore = Math.max(bestArtistScore, 130);
+        else if (normArtist.includes(na) || na.includes(normArtist)) bestArtistScore = Math.max(bestArtistScore, 95);
+      }
+      score += bestArtistScore;
+
+      const combinedNorm = normName + ' ' + normArtist;
+      for (const tok of queryTokens) {
+        if (tok.length >= 2 && combinedNorm.includes(tok)) score += 20;
+      }
+
+      if (year && item.releaseDate && item.releaseDate.startsWith(String(year))) score += 45;
+      if (/complete|box\s*set|anthology/i.test(name)) score -= 40;
+      else if (/deluxe|expanded|bonus/i.test(name)) score -= 12;
+
+      const targetAll = targetTitles.join(' ');
+      if (/vol\.?\s*[2-9]|[2-9]집/i.test(name) && !/vol\.?\s*[2-9]|[2-9]집/i.test(targetAll)) {
+        score -= 45;
+      }
+      return score;
+    }
+
+    async function searchItunesSmart(variants, targetTitles, targetArtists, year = '') {
+      const limitedVariants = variants.slice(0, 3);
+      const runSequential = async (store) => {
+        const map = new Map();
+        for (let i = 0; i < limitedVariants.length; i++) {
+          if (i > 0) await sleep(180);
+          const res = await fetchJsonp(
+            `https://itunes.apple.com/search?term=${encodeURIComponent(limitedVariants[i])}&entity=album${store}&limit=12`
+          ).catch(() => ({ results: [] }));
+          for (const item of (res.results || [])) {
+            if (item.collectionId && !map.has(item.collectionId)) {
+              map.set(item.collectionId, item);
+            }
+          }
+        }
+        return Array.from(map.values());
+      };
+
+      let storeParams = '&country=KR';
+      let items = await runSequential(storeParams);
+      if (items.length === 0) {
+        storeParams = '&country=US';
+        items = await runSequential(storeParams);
+      }
+
+      const queryTokens = Array.from(new Set(
+        limitedVariants.join(' ').toLowerCase().replace(/[^a-z0-9가-힣\s]/g, ' ').split(/\s+/).filter(Boolean)
+      ));
+
+      items.sort((a, b) =>
+        scoreItunesCandidate(b, targetTitles, targetArtists, queryTokens, year) -
+        scoreItunesCandidate(a, targetTitles, targetArtists, queryTokens, year)
+      );
+
+      return { items, storeParams };
+    }
+
+    async function lookupItunesTracksWithRetry(collectionId, storeParams) {
+      const urls = [
+        `https://itunes.apple.com/lookup?id=${collectionId}&entity=song${storeParams}`,
+        `https://itunes.apple.com/lookup?id=${collectionId}&entity=song`
+      ];
+      let lastErr = null;
+      for (let i = 0; i < urls.length; i++) {
+        try {
+          if (i > 0) await sleep(1200);
+          const lookup = await fetchJsonp(urls[i]);
+          const songs = (lookup.results || []).filter(item => item.wrapperType === 'track');
+          if (songs.length > 0) return songs;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (lastErr) throw lastErr;
+      return [];
+    }
+
+    async function fetchOfficialAlbumData(title, artist, media, year, mustListen, genre, altTitle = '', altArtist = '') {
+      try {
+        const variants = buildSearchVariants([
+          `${artist} ${title}`,
+          altArtist ? `${altArtist} ${title}` : '',
+          altTitle ? `${artist} ${altTitle}` : '',
+          title,
+          altTitle
+        ]);
+        const targetTitles = [title, altTitle].filter(Boolean);
+        const targetArtists = [artist, altArtist].filter(Boolean);
+
+        const { items, storeParams } = await searchItunesSmart(variants, targetTitles, targetArtists, year);
+        if (items.length === 0) return { cover: null, tracks: null };
+
+        const best = items[0];
+        const cover = best.artworkUrl100 ? best.artworkUrl100.replace('100x100bb', '600x600bb') : null;
+        const lookup = await fetchJsonp(`https://itunes.apple.com/lookup?id=${best.collectionId}&entity=song${storeParams}`);
+        const rawSongs = (lookup.results || []).filter(item => item.wrapperType === 'track');
+        if (rawSongs.length === 0) return { cover, tracks: null };
+
+        const formattedTracks = formatItunesSongs(rawSongs, media);
+        const localized = await localizeTracksToKorean(title, artist, mustListen, genre, formattedTracks, false);
+        return { cover, tracks: localized.tracks };
+      } catch (e) {
+        return { cover: null, tracks: null };
+      }
+    }
+
+    // === iTunes 후보 선택 팝업 로직 (한·영 자동 분리 병렬 검색) ===
+    function openPickerModal(id) {
+      const album = albums.find(a => a.id === id);
+      if (!album) return;
+      pickerTargetAlbumId = id;
+      document.getElementById('pickerSearchInput').value = `${album.artist} ${album.title}`.trim();
+      document.getElementById('pickerModal').classList.add('open');
+      runPickerSearch();
+    }
+
+    function closePickerModal() {
+      document.getElementById('pickerModal').classList.remove('open');
+      pickerTargetAlbumId = null;
+    }
+
+    async function runPickerSearch() {
+      const queryText = document.getElementById('pickerSearchInput').value.trim();
+      const listEl = document.getElementById('pickerList');
+      if (!queryText) {
+        listEl.innerHTML = `<div class="picker-status">검색어를 입력해 주세요.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = `<div class="picker-status">⏳ iTunes 공식 DB에서 한·영 통합 검색 중...</div>`;
+      try {
+        const album = albums.find(a => a.id === pickerTargetAlbumId);
+        const variants = buildSearchVariants([queryText]);
+        const targetTitles = album ? [...variants, album.title] : variants;
+        const targetArtists = album ? [...variants, album.artist] : variants;
+        const year = album ? (album.year || '') : '';
+
+        const { items, storeParams } = await searchItunesSmart(variants, targetTitles, targetArtists, year);
+        pickerStoreParams = storeParams;
+        pickerCandidates = items.slice(0, 15);
+
+        if (pickerCandidates.length === 0) {
+          listEl.innerHTML = `<div class="picker-status">검색 결과가 없습니다.<br/>아티스트명이나 앨범명만 짧게 입력해 다시 검색해 보세요.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = pickerCandidates.map((item, idx) => {
+          const thumb = item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '200x200bb') : FALLBACK_COVER;
+          const relYear = item.releaseDate ? item.releaseDate.slice(0, 4) : '연도 미상';
+          const count = item.trackCount ? `${item.trackCount}곡` : '';
+          return `
+            <button class="picker-item" onclick="selectPickerCandidate(${idx})">
+              <img src="${thumb}" alt="표지" onerror="this.src='${FALLBACK_COVER}'" />
+              <div class="picker-item-info">
+                <div class="picker-item-title">${item.collectionName || '제목 없음'}</div>
+                <div class="picker-item-sub">${item.artistName || ''} · ${relYear}${count ? ' · ' + count : ''}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      } catch (e) {
+        listEl.innerHTML = `<div class="picker-status">❌ 검색 중 오류가 발생했습니다: ${e.message}</div>`;
+      }
+    }
+
+    async function selectPickerCandidate(idx) {
+      const album = albums.find(a => a.id === pickerTargetAlbumId);
+      const chosen = pickerCandidates[idx];
+      if (!album || !chosen) return;
+
+      const listEl = document.getElementById('pickerList');
+      listEl.innerHTML = `<div class="picker-status">💿 선택한 앨범의 수록곡과 미리듣기를 불러오는 중...</div>`;
+
+      try {
+        const rawSongs = await lookupItunesTracksWithRetry(chosen.collectionId, pickerStoreParams);
+        if (rawSongs.length > 0) {
+          const formatted = formatItunesSongs(rawSongs, album.media);
+          const localized = await localizeTracksToKorean(album.title, album.artist, album.mustListen, album.genre, formatted, false);
+          album.tracks = localized.tracks;
+        }
+
+        const hasCustomPhoto = typeof album.image === 'string' && album.image.startsWith('data:image/jpeg');
+        if (chosen.artworkUrl100 && !document.getElementById('keepUploadedCover').checked && !hasCustomPhoto) {
+          album.image = chosen.artworkUrl100.replace('100x100bb', '600x600bb');
+        }
+        if (chosen.releaseDate && !album.year) {
+          album.year = chosen.releaseDate.slice(0, 4);
+        }
+
+        const targetId = album.id;
+        closePickerModal();
+        saveAndRender();
+        document.getElementById(`tracks-${targetId}`)?.classList.add('open');
+      } catch (e) {
+        listEl.innerHTML = `<div class="picker-status">❌ 수록곡 불러오기 실패: ${e.message}<br/><small>잠시 후 다시 클릭해 보세요.</small></div>`;
+      }
+    }
+    // =====================================
+
+    function buildTracksHtml(album) {
+      const { id, tracks, mustListen, artist } = album;
+      if (!Array.isArray(tracks) || tracks.length === 0) {
+        return `<div class="tracklist-empty">수록곡 정보가 없습니다. '공식 DB로 다시 불러오기'를 눌러보세요.</div>`;
+      }
+
+      const renderSongLi = (song) => {
+        const title = typeof song === 'string' ? song : (song.title || '');
+        const previewUrl = typeof song === 'object' && song ? (song.previewUrl || '') : '';
+        const appleUrl = (typeof song === 'object' && song && song.appleMusicUrl)
+          ? song.appleMusicUrl
+          : `https://music.apple.com/kr/search?term=${encodeURIComponent(`${artist || ''} ${stripNum(title)}`)}`;
+
+        const isHot = isMustListenTrack(title, mustListen);
+        const safePreview = previewUrl.replace(/'/g, "\\'");
+        const safeTitle = title.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+        return `
+          <li class="${isHot ? 'must-listen-track' : ''}">
+            <span class="track-name">${isHot ? '🔥 ' : ''}${title}</span>
+            <span class="track-btns">
+              <button class="btn-hot ${isHot ? 'active' : ''}" onclick="toggleMustListen(${id}, '${safeTitle}')" title="추천곡(불꽃) 켜기/끄기">🔥</button>
+              ${previewUrl ? `<button class="btn-preview" onclick="togglePreview(this, '${safePreview}')" title="30초 미리듣기">▶</button>` : ''}
+              <a class="btn-apple" href="${appleUrl}" target="_blank" rel="noopener" title="애플뮤직에서 열기">🎵</a>
+            </span>
+          </li>
+        `;
+      };
+
+      if (typeof tracks[0] === 'object' && tracks[0] !== null && tracks[0].songs) {
+        return `<div class="sides-grid">${tracks.map(g => `
+          <div class="side-block">
+            <div class="side-label">${g.side || 'Tracklist'}</div>
+            <ul class="tracklist-ul">${(g.songs || []).map(renderSongLi).join('')}</ul>
+          </div>
+        `).join('')}</div>`;
+      }
+      return `<div class="side-block"><ul class="tracklist-ul">${tracks.map(renderSongLi).join('')}</ul></div>`;
+    }
+
+    function toggleEditInfo(id) { document.getElementById(`edit-info-${id}`)?.classList.toggle('hidden'); }
+
+    async function saveAlbumInfo(id, openPickerAfter) {
+      const album = albums.find(a => a.id === id);
+      if (!album) return;
+      album.title = document.getElementById(`edit-title-${id}`).value.trim() || album.title;
+      album.artist = document.getElementById(`edit-artist-${id}`).value.trim() || album.artist;
+      album.year = document.getElementById(`edit-year-${id}`).value.trim();
+      album.genre = document.getElementById(`edit-genre-${id}`).value;
+
+      saveAndRender();
+      if (openPickerAfter) {
+        openPickerModal(id);
+      } else {
+        document.getElementById(`tracks-${id}`)?.classList.add('open');
+      }
+    }
+
+    function openTrackEditor(id) {
+      const album = albums.find(a => a.id === id);
+      if (!album) return;
+      const getT = (s) => typeof s === 'string' ? s : (s.title || '');
+      let text = '';
+      if (Array.isArray(album.tracks) && album.tracks.length > 0) {
+        text = (typeof album.tracks[0] === 'object' && album.tracks[0].songs)
+          ? album.tracks.map(g => `[${g.side}]\n${g.songs.map(getT).join('\n')}`).join('\n\n')
+          : `[Tracklist]\n${album.tracks.map(getT).join('\n')}`;
+      } else {
+        text = `[Side A]\n1. \n\n[Side B]\n1. `;
+      }
+
+      document.getElementById(`tracks-content-${id}`).innerHTML = `
+        <div class="editor-hint">※ [Side A], [Side B]로 면을 나누고 곡명을 한 줄씩 수정하세요. (미리듣기 링크는 자동 유지됨)</div>
+        <textarea id="editor-${id}" class="track-editor">${text}</textarea>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button class="btn-small" onclick="cancelTrackEditor(${id})">취소</button>
+          <button class="btn-small" style="background:#2563eb; border-color:#3b82f6; color:#fff;" onclick="saveTrackEditor(${id})">저장</button>
+        </div>
+      `;
+    }
+
+    function cancelTrackEditor(id) {
+      const album = albums.find(a => a.id === id);
+      if (album) document.getElementById(`tracks-content-${id}`).innerHTML = buildTracksHtml(album);
+    }
+
+    function saveTrackEditor(id) {
+      const album = albums.find(a => a.id === id);
+      if (!album) return;
+
+      const linksByTitle = {}, linksBySidePos = {}, linksByFlatIdx = [];
+      (album.tracks || []).forEach(g => {
+        const sideName = (g && g.side) ? g.side : 'Tracklist';
+        const list = (g && g.songs) ? g.songs : [g];
+        linksBySidePos[sideName] = [];
+        list.forEach((s, idx) => {
+          const linkObj = (typeof s === 'object' && s) ? { previewUrl: s.previewUrl || '', appleMusicUrl: s.appleMusicUrl || '' } : { previewUrl: '', appleMusicUrl: '' };
+          if (typeof s === 'object' && s && s.title && (linkObj.previewUrl || linkObj.appleMusicUrl)) linksByTitle[s.title] = linkObj;
+          linksBySidePos[sideName][idx] = linkObj;
+          linksByFlatIdx.push(linkObj);
+        });
+      });
+
+      const lines = document.getElementById(`editor-${id}`).value.split('\n').map(l => l.trim()).filter(Boolean);
+      const groups = [];
+      let currentGroup = null, flatIdx = 0;
+
+      lines.forEach(line => {
+        const match = line.match(/^\[(.+)\]$/);
+        if (match) {
+          currentGroup = { side: match[1].trim(), songs: [] };
+          groups.push(currentGroup);
+        } else {
+          if (!currentGroup) { currentGroup = { side: 'Tracklist', songs: [] }; groups.push(currentGroup); }
+          const sideIdx = currentGroup.songs.length;
+          const savedLink = linksByTitle[line] || (linksBySidePos[currentGroup.side] && linksBySidePos[currentGroup.side][sideIdx]) || linksByFlatIdx[flatIdx] || null;
+          if (savedLink && (savedLink.previewUrl || savedLink.appleMusicUrl)) currentGroup.songs.push({ title: line, ...savedLink });
+          else currentGroup.songs.push(line);
+          flatIdx++;
+        }
+      });
+
+      album.tracks = groups;
+      saveAndRender();
+      document.getElementById(`tracks-${id}`)?.classList.add('open');
+    }
+
+    function toggleTracks(id) { document.getElementById(`tracks-${id}`)?.classList.toggle('open'); }
+
+    function addOrUpdateAlbum(newAlbum) {
+      const norm = (str) => (str || '').toLowerCase().replace(/\s+/g, '');
+      const existing = albums.find(a => a.media === newAlbum.media && norm(a.title) === norm(newAlbum.title) && norm(a.artist) === norm(newAlbum.artist));
+      if (existing) {
+        existing.count = (existing.count || 1) + 1;
+        if (newAlbum.image) existing.image = newAlbum.image;
+        if (newAlbum.genre) existing.genre = newAlbum.genre;
+        if (newAlbum.tracks && newAlbum.tracks.length > 0) existing.tracks = newAlbum.tracks;
+        saveAndRender();
+        alert(`⚠️ 중복된 앨범입니다!\n[${existing.title} - ${existing.artist}]\n'${existing.count}장 있음'으로 표시했습니다.`);
+      } else {
+        albums.unshift({ ...newAlbum, count: 1, id: Date.now() });
+        saveAndRender();
+      }
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('my_albums_v1', JSON.stringify(albums));
+      renderList();
+      pushToSheet();
+    }
+
+    function deleteAlbum(id) {
+      if (!confirm('이 앨범을 목록에서 삭제할까요?')) return;
+      albums = albums.filter(a => a.id !== id);
+      saveAndRender();
+    }
+
+    function renderList() {
+      const listEl = document.getElementById('albumList');
+      const filtered = albums.filter(a => {
+        const matchMedia = currentFilter === 'ALL' || a.media === currentFilter;
+        const matchGenre = currentGenre === 'ALL' || normalizeGenre(a.genre) === currentGenre;
+        return matchMedia && matchGenre;
+      });
+
+      document.getElementById('totalCount').innerText = `총 ${filtered.length}종 (합계 ${filtered.reduce((s, a) => s + (a.count || 1), 0)}장)`;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="card" style="text-align:center; color:#6b7280;">${albums.length === 0 ? '아직 등록된 음반이 없습니다. 앨범 사진을 찍어보세요!' : '선택한 조건에 해당하는 음반이 없습니다.'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(a => {
+        const stars = '★'.repeat(a.rating || 3) + '☆'.repeat(5 - (a.rating || 3));
+        const dupBadge = a.count > 1 ? `<span class="badge-dup">${a.count}장 있음</span>` : '';
+        const normG = normalizeGenre(a.genre);
+        const genreBadge = a.genre ? `<span class="badge-genre">${normG}</span>` : '';
+        const matchedHot = getMatchedMustListen(a);
+        const mustListenText = matchedHot.length > 0 ? matchedHot.join(', ') : '아래 수록곡에서 🔥 버튼을 눌러 지정해 보세요';
+        const coverSrc = a.image || FALLBACK_COVER;
+        const genreOptions = STANDARD_GENRES.map(g => `<option value="${g}" ${g === normG ? 'selected' : ''}>${g}</option>`).join('');
+
+        return `
+          <div class="album-item" onclick="toggleTracks(${a.id})">
+            <div class="album-main">
+              <div class="album-thumb-wrap" onclick="event.stopPropagation(); openModal('${coverSrc}')">
+                <img class="album-thumb" src="${coverSrc}" alt="${a.title} 자켓" onerror="this.src='${FALLBACK_COVER}'" />
+              </div>
+              <div class="album-info">
+                <div class="album-header">
+                  <span class="badge-media">${a.media}</span>
+                  <span class="album-title">${a.title}</span>
+                  ${genreBadge}
+                  ${dupBadge}
+                </div>
+                <div class="album-meta">${a.artist} · ${a.year || '연도 미상'}</div>
+                <div class="stars">${stars} (${a.rating}/5)</div>
+                <div class="must-listen">🔥 꼭 들어봐야 할 곡: ${mustListenText}</div>
+                <div class="track-hint">▾ 클릭해서 수록곡·미리듣기 보기</div>
+              </div>
+              <div class="card-btns" onclick="event.stopPropagation()">
+                <button class="action-link-btn" onclick="toggleEditInfo(${a.id})">수정</button>
+                <button class="action-link-btn del" onclick="deleteAlbum(${a.id})">삭제</button>
+              </div>
+            </div>
+
+            <div id="edit-info-${a.id}" class="edit-info-box hidden" onclick="event.stopPropagation()">
+              <div class="edit-grid">
+                <input type="text" id="edit-title-${a.id}" value="${(a.title || '').replace(/"/g, '&quot;')}" placeholder="앨범명" />
+                <input type="text" id="edit-artist-${a.id}" value="${(a.artist || '').replace(/"/g, '&quot;')}" placeholder="아티스트명" />
+                <input type="text" id="edit-year-${a.id}" value="${a.year || ''}" placeholder="발매년도" />
+                <select id="edit-genre-${a.id}">${genreOptions}</select>
+              </div>
+              <div style="display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
+                <button class="btn-small" onclick="toggleEditInfo(${a.id})">취소</button>
+                <button class="btn-small" onclick="saveAlbumInfo(${a.id}, false)">정보만 저장</button>
+                <button class="btn-small" style="background:#2563eb; border-color:#3b82f6; color:#fff;" onclick="saveAlbumInfo(${a.id}, true)">저장 + 후보 5개에서 고르기</button>
+              </div>
+            </div>
+
+            <div id="tracks-${a.id}" class="tracklist-box" onclick="event.stopPropagation()">
+              <div class="tracklist-header">
+                <div class="tracklist-title">💿 수록곡 (🔥 추천곡 / ▶ 미리듣기 / 🎵 애플뮤직)</div>
+                <div class="track-actions">
+                  <button class="btn-small" onclick="convertTracksKoreanNow(${a.id})">🇰🇷 한글 변환</button>
+                  <button class="btn-small" onclick="openTrackEditor(${a.id})">✏️ 직접 수정</button>
+                  <button class="btn-small" onclick="openPickerModal(${a.id})">🔄 공식 DB로 다시 불러오기</button>
+                </div>
+              </div>
+              <div id="tracks-content-${a.id}">${buildTracksHtml(a)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const apiKey = localStorage.getItem('gemini_api_key');
+      if (!apiKey) { document.getElementById('apiCard').classList.remove('hidden'); alert('먼저 설정에서 API 키를 입력해 주세요!'); event.target.value = ''; return; }
+
+      const statusEl = document.getElementById('status');
+      statusEl.innerText = '⏳ 제미나이가 앨범 자켓을 분석 중입니다...';
+
+     try {
+        const base64Data = await resizeAndConvertToBase64(file, 600, 0.75);
+        const storageBase64 = await resizeAndConvertToBase64(file, 320, 0.55);
+        const prompt = `이 앨범 자켓 이미지를 정확히 보고 아래 JSON 형식으로만 답해줘. 마크다운 코드블록 없이 순수 JSON만 출력해.
+한국 가요/인디/국내 재즈 음반이면 title, artist, mustListen을 공식 한국어 표기로 적고, 자켓에 영문 표기가 함께 적혀 있거나 잘 알려진 영문 활동명/원제가 있으면 altTitle, altArtist에 영문도 함께 적어줘.
+해외 음반이나 해외 클래식 레이블(DG 등) 음반이면 title, artist는 원어(영어)로, 한국어 통용 표기가 있으면 altTitle, altArtist에 적어줘.
+장르(genre)는 반드시 다음 중 1개만 선택해: "JAZZ", "POP", "K-POP", "ROCK", "CLASSICAL", "OST", "INDIE", "기타".
+mustListen에는 반드시 이 앨범에 실제로 수록된 대표곡 2~3곡만 정확히 적어줘.
+{
+  "title": "앨범명",
+  "altTitle": "다른 언어 앨범명(없으면 빈 문자열)",
+  "artist": "아티스트명",
+  "altArtist": "다른 언어 아티스트명(없으면 빈 문자열)",
+  "genre": "JAZZ",
+  "year": "발매년도(4자리)",
+  "rating": 5,
+  "mustListen": ["대표곡 1", "대표곡 2"]
+}`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data.split(',')[1] } }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+
+        statusEl.innerText = '💿 공식 DB에서 자켓·수록곡·미리듣기를 가져오는 중...';
+        const official = await fetchOfficialAlbumData(
+          parsed.title, parsed.artist, selectedMedia, parsed.year, parsed.mustListen, parsed.genre,
+          parsed.altTitle || '', parsed.altArtist || ''
+        );
+        const keepMyPhoto = document.getElementById('keepUploadedCover').checked;
+
+       addOrUpdateAlbum({
+          media: selectedMedia,
+          title: parsed.title,
+          artist: parsed.artist,
+          genre: normalizeGenre(parsed.genre),
+          year: parsed.year,
+          rating: Number(parsed.rating) || 3,
+          mustListen: parsed.mustListen || [],
+          tracks: official.tracks || [],
+          image: keepMyPhoto ? storageBase64 : (official.cover || storageBase64)
+        });
+        statusEl.innerText = `✅ 분석 완료: ${parsed.title}`;
+      } catch (err) {
+        statusEl.innerText = `❌ 오류 발생: ${err.message}`;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function resizeAndConvertToBase64(file, maxSize, quality = 0.75) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width, h = img.height;
+            if (w > h && w > maxSize) { h *= maxSize / w; w = maxSize; }
+            else if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function runDemoScan() {
+      const statusEl = document.getElementById('status');
+      statusEl.innerText = '🧪 샘플 앨범 정보 불러오는 중...';
+      const official = await fetchOfficialAlbumData("Moanin'", "Art Blakey & The Jazz Messengers", selectedMedia, "1958", ["Moanin'", "Are You Real", "Along Came Betty"], "JAZZ");
+      addOrUpdateAlbum({
+        media: selectedMedia, title: "Moanin'", artist: "Art Blakey & The Jazz Messengers", genre: "JAZZ", year: "1958", rating: 5,
+        mustListen: ["Moanin'", "Are You Real", "Along Came Betty"],
+        tracks: official.tracks || [{ side: "Side A", songs: ["1. Moanin'", "2. Are You Real", "3. Along Came Betty"] }, { side: "Side B", songs: ["1. The Drum Thunder Suite", "2. Blues March", "3. Come Rain or Come Shine"] }],
+        image: official.cover || FALLBACK_COVER
+      });
+      statusEl.innerText = '';
+    }
+  </script>
+</body>
+</html>
