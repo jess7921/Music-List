@@ -86,7 +86,7 @@
       50% { transform: rotate(14deg); opacity: 0.95; }
     }
 
-    /* 반쯤 보이는 LP 음반 (샴페인 골드 라벨 톤) */
+    /* 반쯤 보이는 LP 음반 */
     .vinyl-disc {
       position: absolute;
       top: 3%;
@@ -338,12 +338,21 @@
       cursor: pointer;
       user-select: none;
     }
+    .settings-tools-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 0;
+      margin-bottom: 12px;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
 
-    /* 네비게이션 & 필터 바 (여백 극대화 + 장르/통계 드롭다운) */
+    /* 네비게이션 & 필터 바 */
     .nav-bar {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
       padding-bottom: 14px;
       margin-bottom: 18px;
       border-bottom: 1px solid var(--hairline);
@@ -355,7 +364,7 @@
       display: inline-flex;
       gap: 14px;
       flex-shrink: 0;
-      padding-right: 16px;
+      padding-right: 14px;
       border-right: 1px solid var(--hairline);
     }
     .view-btn {
@@ -388,7 +397,7 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding-right: 14px;
+      padding-right: 12px;
       border-right: 1px solid var(--hairline);
     }
     .pill {
@@ -411,45 +420,46 @@
       font-weight: 600;
     }
 
-    /* 하이패션 장르 드롭다운 */
-    .genre-dropdown {
+    /* 하이패션 드롭다운 공통 (장르 / 정렬) */
+    .custom-dropdown {
       position: relative;
       display: inline-block;
     }
-    .genre-dropdown-trigger {
+    .dropdown-trigger {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       background: transparent;
       color: var(--text-dim);
       border: 1px solid var(--hairline-strong);
       border-radius: 2px;
-      padding: 4px 11px;
+      padding: 4px 10px;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       letter-spacing: 0.8px;
       text-transform: uppercase;
       cursor: pointer;
       transition: all 0.18s;
+      white-space: nowrap;
     }
-    .genre-dropdown-trigger:hover,
-    .genre-dropdown.open .genre-dropdown-trigger {
+    .dropdown-trigger:hover,
+    .custom-dropdown.open .dropdown-trigger {
       border-color: var(--gold);
       color: var(--gold);
     }
-    .genre-dropdown-trigger.has-filter {
+    .dropdown-trigger.has-filter {
       color: var(--gold);
       border-color: var(--gold-line);
       background: var(--gold-dim);
     }
-    .genre-dropdown-trigger .caret {
-      font-size: 10px;
+    .dropdown-trigger .caret {
+      font-size: 9px;
       transition: transform 0.2s;
     }
-    .genre-dropdown.open .genre-dropdown-trigger .caret {
+    .custom-dropdown.open .dropdown-trigger .caret {
       transform: rotate(180deg);
     }
-    .genre-dropdown-menu {
+    .dropdown-menu {
       display: none;
       position: absolute;
       top: calc(100% + 6px);
@@ -462,10 +472,10 @@
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.92);
       z-index: 200;
     }
-    .genre-dropdown.open .genre-dropdown-menu {
+    .custom-dropdown.open .dropdown-menu {
       display: block;
     }
-    .genre-option {
+    .dropdown-option {
       width: 100%;
       background: transparent;
       border: none;
@@ -482,24 +492,70 @@
       justify-content: space-between;
       transition: background 0.14s, color 0.14s;
     }
-    .genre-option:hover {
+    .dropdown-option:hover {
       background: rgba(255, 255, 255, 0.04);
       color: var(--text);
     }
-    .genre-option.active {
+    .dropdown-option.active {
       color: var(--gold);
       background: var(--gold-dim);
     }
-    .genre-option.active::after {
+    .dropdown-option.active::after {
       content: "●";
       font-size: 7px;
       color: var(--gold);
     }
 
-    /* 우측 보유 수량 통계 드롭다운 */
+    /* 미니멀 인라인 검색창 */
+    .search-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      margin-left: auto;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 8px;
+      width: 12px;
+      height: 12px;
+      color: var(--text-faint);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 155px;
+      background: transparent;
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      padding: 4px 24px 4px 26px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      transition: width 0.22s ease, border-color 0.2s;
+    }
+    .search-input::placeholder { color: var(--text-faint); }
+    .search-input:focus {
+      outline: none;
+      width: 210px;
+      border-color: var(--gold);
+    }
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      background: none;
+      border: none;
+      color: var(--text-faint);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0 2px;
+      display: none;
+    }
+    .search-clear.visible { display: inline; }
+    .search-clear:hover { color: var(--text); }
+
+    /* 우측 보유 수량 & 총 시세 통계 드롭다운 */
     .stats-dropdown {
       position: relative;
-      margin-left: auto;
     }
     .stats-text {
       background: transparent;
@@ -528,11 +584,11 @@
       position: absolute;
       top: calc(100% + 6px);
       right: 0;
-      min-width: 150px;
+      min-width: 195px;
       background: #0d0d10;
       border: 1px solid var(--gold-line);
       border-radius: 2px;
-      padding: 8px 14px;
+      padding: 10px 14px;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.92);
       z-index: 200;
     }
@@ -549,7 +605,14 @@
       border-bottom: 1px solid var(--hairline);
     }
     .stats-row:last-child { border-bottom: none; }
-    .stats-row .val { color: var(--gold); font-weight: 600; }
+    .stats-row .val { color: var(--text); font-weight: 600; }
+    .stats-row.portfolio-row {
+      margin-top: 4px;
+      padding-top: 9px;
+      border-top: 1px solid var(--hairline-strong);
+      border-bottom: none;
+    }
+    .stats-row.portfolio-row .val { color: var(--gold); font-size: 12px; }
 
     .status-msg {
       margin-bottom: 16px;
@@ -676,7 +739,7 @@
     .showcase-info-pane {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
       padding-right: 28px;
       border-right: 1px solid var(--hairline);
     }
@@ -710,11 +773,27 @@
       font-weight: 400;
       letter-spacing: 0.3px;
     }
+    .collector-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-dim);
+      letter-spacing: 0.6px;
+    }
+    .spec-tag {
+      border: 1px solid var(--hairline);
+      padding: 2px 7px;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
     .showcase-rating-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding-bottom: 16px;
+      padding-bottom: 14px;
       border-bottom: 1px solid var(--hairline);
     }
     .showcase-stars {
@@ -1146,6 +1225,7 @@
     .wizard-step-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .source-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .source-tab {
       background: transparent;
@@ -1190,6 +1270,8 @@
     @media (max-width: 860px) {
       .showcase-split { grid-template-columns: 1fr; gap: 28px; }
       .showcase-info-pane { padding-right: 0; border-right: none; padding-bottom: 24px; border-bottom: 1px solid var(--hairline); }
+      .search-box { margin-left: 0; }
+      .stats-dropdown { margin-left: auto; }
     }
     @media (max-width: 600px) {
       body { padding: 14px 14px 56px; }
@@ -1198,8 +1280,10 @@
       .hide-mobile { display: none; }
       .sync-badge { border-right: none; padding: 0 4px; }
       .view-switcher, .media-filter-group { border-right: none; padding-right: 0; }
+      .search-input { width: 130px; }
+      .search-input:focus { width: 165px; }
       .list-cover-wrap { width: 80px; height: 80px; margin-right: 26px; }
-      .grid-2 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .cover-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
       .cf-stage { height: 200px; }
       .cf-item { width: 146px; height: 146px; }
@@ -1266,16 +1350,22 @@
           <span id="lblKeepCover">공식 자켓 대신 내가 찍은 사진 그대로 유지하기</span>
         </label>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid var(--hairline);">
+
+      <div class="settings-tools-row">
         <button id="reRateBtn" class="btn btn-sm" onclick="reRateAllAlbums()">평론 일괄채점</button>
-        <div style="display:flex; gap:8px;">
-          <button id="btnSettingsClose" class="btn" onclick="toggleSettings()">닫기</button>
-          <button id="btnSettingsSave" class="btn btn-primary" onclick="saveSettings()">저장</button>
-        </div>
+        <button id="batchPriceBtn" class="btn btn-sm btn-gold" onclick="batchRefreshMarketPrices()">시세 일괄 갱신</button>
+        <button id="exportJsonBtn" class="btn btn-sm" onclick="exportBackupJson()">JSON 백업</button>
+        <label id="importJsonLabel" class="btn btn-sm" for="importJsonInput" style="cursor:pointer;">JSON 복원</label>
+        <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJson(event)" />
+      </div>
+
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="btnSettingsClose" class="btn" onclick="toggleSettings()">닫기</button>
+        <button id="btnSettingsSave" class="btn btn-primary" onclick="saveSettings()">저장</button>
       </div>
     </div>
 
-    <!-- 헤어라인 뷰 & 필터 바 (장르 드롭다운 + 통계 드롭다운) -->
+    <!-- 헤어라인 뷰 · 필터 · 검색 · 정렬 · 통계 바 -->
     <div class="nav-bar">
       <div class="view-switcher">
         <button id="viewBtnCoverflow" class="view-btn active" data-view-mode="coverflow" onclick="setViewMode('coverflow')">Cover Flow</button>
@@ -1290,25 +1380,51 @@
         <button class="pill" data-filter-media="TAPE" onclick="setMediaFilter('TAPE')">TAPE</button>
       </div>
 
-      <div class="genre-dropdown" id="genreDropdown">
-        <button type="button" class="genre-dropdown-trigger" id="genreDropdownBtn" onclick="toggleGenreDropdown(event)">
+      <!-- 장르 드롭다운 -->
+      <div class="custom-dropdown" id="genreDropdown">
+        <button type="button" class="dropdown-trigger" id="genreDropdownBtn" onclick="toggleDropdown('genreDropdown', event)">
           <span id="genreDropdownLabel">GENRE : ALL</span>
           <span class="caret">▾</span>
         </button>
-        <div class="genre-dropdown-menu" id="genreDropdownMenu">
-          <button type="button" class="genre-option active" data-filter-genre="ALL" onclick="selectGenreFromDropdown('ALL')" id="optAllGenre">ALL</button>
-          <button type="button" class="genre-option" data-filter-genre="JAZZ" onclick="selectGenreFromDropdown('JAZZ')">JAZZ</button>
-          <button type="button" class="genre-option" data-filter-genre="POP" onclick="selectGenreFromDropdown('POP')">POP</button>
-          <button type="button" class="genre-option" data-filter-genre="K-POP" onclick="selectGenreFromDropdown('K-POP')">K-POP</button>
-          <button type="button" class="genre-option" data-filter-genre="ROCK" onclick="selectGenreFromDropdown('ROCK')">ROCK</button>
-          <button type="button" class="genre-option" data-filter-genre="CLASSICAL" onclick="selectGenreFromDropdown('CLASSICAL')">CLASSICAL</button>
-          <button type="button" class="genre-option" data-filter-genre="OST" onclick="selectGenreFromDropdown('OST')">OST</button>
-          <button type="button" class="genre-option" data-filter-genre="기타" onclick="selectGenreFromDropdown('기타')" id="optOtherGenre">OTHER</button>
+        <div class="dropdown-menu">
+          <button type="button" class="dropdown-option active" data-filter-genre="ALL" onclick="selectGenreFromDropdown('ALL')" id="optAllGenre">ALL</button>
+          <button type="button" class="dropdown-option" data-filter-genre="JAZZ" onclick="selectGenreFromDropdown('JAZZ')">JAZZ</button>
+          <button type="button" class="dropdown-option" data-filter-genre="POP" onclick="selectGenreFromDropdown('POP')">POP</button>
+          <button type="button" class="dropdown-option" data-filter-genre="K-POP" onclick="selectGenreFromDropdown('K-POP')">K-POP</button>
+          <button type="button" class="dropdown-option" data-filter-genre="ROCK" onclick="selectGenreFromDropdown('ROCK')">ROCK</button>
+          <button type="button" class="dropdown-option" data-filter-genre="CLASSICAL" onclick="selectGenreFromDropdown('CLASSICAL')">CLASSICAL</button>
+          <button type="button" class="dropdown-option" data-filter-genre="OST" onclick="selectGenreFromDropdown('OST')">OST</button>
+          <button type="button" class="dropdown-option" data-filter-genre="기타" onclick="selectGenreFromDropdown('기타')" id="optOtherGenre">OTHER</button>
         </div>
       </div>
 
+      <!-- 정렬 드롭다운 -->
+      <div class="custom-dropdown" id="sortDropdown">
+        <button type="button" class="dropdown-trigger" id="sortDropdownBtn" onclick="toggleDropdown('sortDropdown', event)">
+          <span id="sortDropdownLabel">SORT : RECENT</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="dropdown-menu">
+          <button type="button" class="dropdown-option active" data-sort="recent" onclick="selectSortMode('recent')" id="optSortRecent">RECENT</button>
+          <button type="button" class="dropdown-option" data-sort="artist" onclick="selectSortMode('artist')" id="optSortArtist">ARTIST (A–Z)</button>
+          <button type="button" class="dropdown-option" data-sort="rating" onclick="selectSortMode('rating')" id="optSortRating">RATING</button>
+          <button type="button" class="dropdown-option" data-sort="price" onclick="selectSortMode('price')" id="optSortPrice">VALUE (HIGH)</button>
+        </div>
+      </div>
+
+      <!-- 실시간 통합 검색 -->
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="searchInput" class="search-input" type="text" placeholder="SEARCH..." oninput="handleSearchInput(this.value)" />
+        <button id="searchClearBtn" type="button" class="search-clear" onclick="clearSearchInput()">✕</button>
+      </div>
+
+      <!-- 보유 수량 & 총 추정 가치 드롭다운 -->
       <div class="stats-dropdown" id="statsDropdown">
-        <button type="button" id="statsText" class="stats-text" onclick="toggleStatsDropdown(event)">ALL — 0</button>
+        <button type="button" id="statsText" class="stats-text" onclick="toggleDropdown('statsDropdown', event)">ALL — 0</button>
         <div class="stats-menu" id="statsMenu"></div>
       </div>
     </div>
@@ -1401,7 +1517,7 @@
     </div>
   </div>
 
-  <!-- 앨범 정보 수정 모달 -->
+  <!-- 앨범 정보 수정 모달 (한/영 이중 평론 지원) -->
   <div id="editModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
@@ -1454,6 +1570,27 @@
           </select>
         </div>
       </div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label>Pressing (Country)</label>
+          <input id="editCountry" type="text" class="input" placeholder="Germany / US / Japan" />
+        </div>
+        <div class="form-group">
+          <label>Condition Grade</label>
+          <select id="editCondition" class="select">
+            <option value="">—</option>
+            <option value="M">M (Mint)</option>
+            <option value="NM">NM (Near Mint)</option>
+            <option value="EX">EX (Excellent)</option>
+            <option value="VG+">VG+ (Very Good Plus)</option>
+            <option value="VG">VG (Very Good)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Purchase Price</label>
+          <input id="editPurchasePrice" type="text" class="input" placeholder="예: ₩65,000 / $45" />
+        </div>
+      </div>
       <div class="grid-2">
         <div class="form-group">
           <label>Barcode (EAN / UPC)</label>
@@ -1461,12 +1598,16 @@
         </div>
         <div class="form-group">
           <label>Catalog Number</label>
-          <input id="editCatalogNo" type="text" class="input" placeholder="VHJD-370" />
+          <input id="editCatalogNo" type="text" class="input" placeholder="RLP9399" />
         </div>
       </div>
       <div class="form-group">
-        <label>Liner Note / Review</label>
-        <input id="editReview" type="text" class="input" />
+        <label>Liner Note / Review (KO)</label>
+        <input id="editReviewKo" type="text" class="input" placeholder="한국어 한 줄 평론" />
+      </div>
+      <div class="form-group">
+        <label>Liner Note / Review (EN)</label>
+        <input id="editReviewEn" type="text" class="input" placeholder="English one-line review" />
       </div>
       <div class="form-group">
         <label>Key Tracks (comma separated)</label>
@@ -1556,7 +1697,14 @@
         genrePrefix: '장르',
         allGenre: '전체',
         otherGenre: '기타',
-        emptyList: '아카이브가 비어 있습니다. 우측 상단 <b>[등록]</b> 버튼을 눌러 첫 음반을 스캔해 보세요.',
+        sortPrefix: '정렬',
+        sortRecent: '최신순',
+        sortArtist: '아티스트순',
+        sortRating: '별점순',
+        sortPrice: '시세순',
+        searchPlaceholder: '검색...',
+        estValueLabel: '추정 가치',
+        emptyList: '조건에 맞는 음반이 없습니다.',
         mustListen: 'KEY TRACKS',
         editBtn: '정보 수정',
         previewBtn: '미리듣기 연결',
@@ -1587,6 +1735,9 @@
         wizCancel: '취소',
         wizSubmit: 'AI 분석 및 등록',
         reRateBtn: '평론 일괄채점',
+        batchPriceBtn: '시세 일괄 갱신',
+        exportJsonBtn: 'JSON 백업',
+        importJsonBtn: 'JSON 복원',
         settingsClose: '닫기',
         settingsSave: '저장',
         detailTitle: '음반 상세 정보',
@@ -1612,7 +1763,14 @@
         genrePrefix: 'GENRE',
         allGenre: 'ALL',
         otherGenre: 'OTHER',
-        emptyList: 'Your archive is empty. Tap <b>[SCAN]</b> at the top right to catalog your first release.',
+        sortPrefix: 'SORT',
+        sortRecent: 'RECENT',
+        sortArtist: 'ARTIST (A–Z)',
+        sortRating: 'RATING',
+        sortPrice: 'VALUE (HIGH)',
+        searchPlaceholder: 'SEARCH...',
+        estValueLabel: 'EST. VALUE',
+        emptyList: 'No matching releases found.',
         mustListen: 'KEY TRACKS',
         editBtn: 'Edit Info',
         previewBtn: 'Link Previews',
@@ -1643,6 +1801,9 @@
         wizCancel: 'Cancel',
         wizSubmit: 'Analyze & Add',
         reRateBtn: 'Batch Critic Score',
+        batchPriceBtn: 'Batch Market Value',
+        exportJsonBtn: 'Export JSON',
+        importJsonBtn: 'Import JSON',
         settingsClose: 'Close',
         settingsSave: 'Save',
         detailTitle: 'Release Details',
@@ -1663,10 +1824,21 @@
       return typeof val === 'function' ? val(...args) : val;
     };
 
+    // 현재 언어에 맞는 한 줄 평론 반환
+    function getAlbumReview(album) {
+      if (!album) return '';
+      if (lang === 'en') {
+        return album.reviewSummaryEn || album.reviewSummary || album.reviewSummaryKo || '';
+      }
+      return album.reviewSummaryKo || album.reviewSummary || album.reviewSummaryEn || '';
+    }
+
     let albums = [];
     let selectedMedia = 'LP';
     let filterMedia = 'ALL';
     let filterGenre = 'ALL';
+    let sortMode = localStorage.getItem('sleeve_sort') || 'recent';
+    let searchQuery = '';
     let viewMode = 'coverflow';
     let coverFlowIndex = 0;
 
@@ -1698,45 +1870,45 @@
     const hasKorean = (str) => /[가-힣]/.test(str || '');
     const isIOSDevice = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
-    // 장르 & 통계 드롭다운 제어
-    function toggleGenreDropdown(e) {
-      if (e) e.stopPropagation();
-      closeStatsDropdown();
-      document.getElementById('genreDropdown')?.classList.toggle('open');
+    // === 드롭다운 통합 제어 ===
+    function closeAllDropdowns(exceptId = '') {
+      ['genreDropdown', 'sortDropdown', 'statsDropdown'].forEach(id => {
+        if (id !== exceptId) document.getElementById(id)?.classList.remove('open');
+      });
     }
 
-    function closeGenreDropdown() {
-      document.getElementById('genreDropdown')?.classList.remove('open');
+    function toggleDropdown(id, e) {
+      if (e) e.stopPropagation();
+      closeAllDropdowns(id);
+      document.getElementById(id)?.classList.toggle('open');
     }
 
     function selectGenreFromDropdown(genre) {
-      closeGenreDropdown();
+      closeAllDropdowns();
       setGenreFilter(genre);
     }
 
-    function toggleStatsDropdown(e) {
-      if (e) e.stopPropagation();
-      closeGenreDropdown();
-      document.getElementById('statsDropdown')?.classList.toggle('open');
+    function selectSortMode(mode) {
+      closeAllDropdowns();
+      sortMode = mode;
+      localStorage.setItem('sleeve_sort', mode);
+      coverFlowIndex = 0; cfCurrentPos = 0; cfTargetPos = 0;
+      updateSortDropdownUI();
+      renderList();
     }
 
-    function closeStatsDropdown() {
-      document.getElementById('statsDropdown')?.classList.remove('open');
+    function handleSearchInput(val) {
+      searchQuery = String(val || '').trim();
+      const clearBtn = document.getElementById('searchClearBtn');
+      if (clearBtn) clearBtn.classList.toggle('visible', searchQuery.length > 0);
+      coverFlowIndex = 0; cfCurrentPos = 0; cfTargetPos = 0;
+      renderList();
     }
 
-    function updateStatsBreakdown() {
-      const menuEl = document.getElementById('statsMenu');
-      if (!menuEl) return;
-      const counts = { LP: 0, CD: 0, TAPE: 0 };
-      albums.forEach(a => {
-        const m = (a.media || 'LP').toUpperCase();
-        if (counts[m] !== undefined) counts[m]++;
-      });
-      menuEl.innerHTML = `
-        <div class="stats-row"><span>LP</span><span class="val">${counts.LP}</span></div>
-        <div class="stats-row"><span>CD</span><span class="val">${counts.CD}</span></div>
-        <div class="stats-row"><span>TAPE</span><span class="val">${counts.TAPE}</span></div>
-      `;
+    function clearSearchInput() {
+      const inp = document.getElementById('searchInput');
+      if (inp) inp.value = '';
+      handleSearchInput('');
     }
 
     function updateGenreDropdownUI() {
@@ -1749,14 +1921,59 @@
       if (labelEl) labelEl.innerText = `${t('genrePrefix')} : ${genreDisplay}`;
       if (btnEl) btnEl.classList.toggle('has-filter', filterGenre !== 'ALL');
 
-      document.querySelectorAll('.genre-option').forEach(opt => {
+      document.querySelectorAll('[data-filter-genre]').forEach(opt => {
         opt.classList.toggle('active', opt.dataset.filterGenre === filterGenre);
       });
     }
 
+    function updateSortDropdownUI() {
+      const map = {
+        recent: t('sortRecent'),
+        artist: t('sortArtist'),
+        rating: t('sortRating'),
+        price: t('sortPrice')
+      };
+      const labelEl = document.getElementById('sortDropdownLabel');
+      const btnEl = document.getElementById('sortDropdownBtn');
+      if (labelEl) labelEl.innerText = `${t('sortPrefix')} : ${map[sortMode] || t('sortRecent')}`;
+      if (btnEl) btnEl.classList.toggle('has-filter', sortMode !== 'recent');
+
+      document.querySelectorAll('[data-sort]').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.sort === sortMode);
+      });
+    }
+
+    function updateStatsBreakdown() {
+      const menuEl = document.getElementById('statsMenu');
+      if (!menuEl) return;
+      const counts = { LP: 0, CD: 0, TAPE: 0 };
+      let totalEstValue = 0;
+      let pricedCount = 0;
+
+      albums.forEach(a => {
+        const m = (a.media || 'LP').toUpperCase();
+        if (counts[m] !== undefined) counts[m]++;
+        if (typeof a.lowestPrice === 'number' && !isNaN(a.lowestPrice)) {
+          totalEstValue += a.lowestPrice * (Number(a.qty) || 1);
+          pricedCount++;
+        }
+      });
+
+      menuEl.innerHTML = `
+        <div class="stats-row"><span>LP</span><span class="val">${counts.LP}</span></div>
+        <div class="stats-row"><span>CD</span><span class="val">${counts.CD}</span></div>
+        <div class="stats-row"><span>TAPE</span><span class="val">${counts.TAPE}</span></div>
+        <div class="stats-row portfolio-row">
+          <span>${t('estValueLabel')}</span>
+          <span class="val">${pricedCount > 0 ? '$' + totalEstValue.toFixed(2) : '—'}</span>
+        </div>
+      `;
+    }
+
     document.addEventListener('click', (e) => {
-      if (!e.target.closest?.('#genreDropdown')) closeGenreDropdown();
-      if (!e.target.closest?.('#statsDropdown')) closeStatsDropdown();
+      if (!e.target.closest?.('.custom-dropdown') && !e.target.closest?.('.stats-dropdown')) {
+        closeAllDropdowns();
+      }
     });
 
     function toggleLanguage() {
@@ -1784,7 +2001,14 @@
       setText('pillAllMedia', t('allMedia'));
       setText('optAllGenre', t('allGenre'));
       setText('optOtherGenre', t('otherGenre'));
+      setText('optSortRecent', t('sortRecent'));
+      setText('optSortArtist', t('sortArtist'));
+      setText('optSortRating', t('sortRating'));
+      setText('optSortPrice', t('sortPrice'));
       setText('reRateBtn', t('reRateBtn'));
+      setText('batchPriceBtn', t('batchPriceBtn'));
+      setText('exportJsonBtn', t('exportJsonBtn'));
+      setText('importJsonLabel', t('importJsonBtn'));
       setText('btnSettingsClose', t('settingsClose'));
       setText('btnSettingsSave', t('settingsSave'));
       setText('detailModalTitle', t('detailTitle'));
@@ -1799,6 +2023,9 @@
       setText('pickerModalTitle', t('pickerTitle'));
       setText('btnPickerSearch', t('searchBtn'));
 
+      const searchInp = document.getElementById('searchInput');
+      if (searchInp) searchInp.placeholder = t('searchPlaceholder');
+
       const pickerInput = document.getElementById('pickerSearchInput');
       if (pickerInput) pickerInput.placeholder = t('pickerPlaceholder');
 
@@ -1807,6 +2034,7 @@
       else setSyncBadge('synced', t('synced'));
 
       updateGenreDropdownUI();
+      updateSortDropdownUI();
       renderWizardUI();
     }
 
@@ -1962,6 +2190,103 @@
       return cleaned;
     }
 
+    // === JSON 백업 & 복원 ===
+    function exportBackupJson() {
+      const payload = {
+        app: 'SLEEVE',
+        exportedAt: new Date().toISOString(),
+        count: albums.length,
+        albums
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sleeve_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const importedList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.albums) ? parsed.albums : null);
+          if (!importedList) throw new Error('Invalid SLEEVE backup format.');
+          if (!confirm(lang === 'ko'
+            ? `백업 파일의 ${importedList.length}장 음반으로 현재 목록을 복원할까요?`
+            : `Restore ${importedList.length} releases from this backup file?`)) return;
+          albums = importedList;
+          coverFlowIndex = 0; cfCurrentPos = 0; cfTargetPos = 0;
+          saveAndRender();
+          alert(lang === 'ko' ? '백업 복원이 완료되었습니다.' : 'Backup restored successfully.');
+        } catch (e) {
+          alert(`Import Error: ${e.message}`);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // === 시세 일괄 갱신 ===
+    async function batchRefreshMarketPrices() {
+      const token = localStorage.getItem('discogs_token');
+      if (!token) {
+        alert(lang === 'ko' ? '먼저 Discogs 개인 토큰을 입력해 주세요.' : 'Please enter your Discogs Token first.');
+        return;
+      }
+      if (albums.length === 0) return;
+      if (!confirm(lang === 'ko'
+        ? `전체 ${albums.length}장 음반의 Discogs 시세를 차례대로 갱신할까요? (약 ${Math.ceil(albums.length * 1.2)}초 소요)`
+        : `Refresh Discogs market value for all ${albums.length} releases? (~${Math.ceil(albums.length * 1.2)}s)`)) return;
+
+      const btn = document.getElementById('batchPriceBtn');
+      const originText = btn ? btn.innerText : '';
+      if (btn) btn.disabled = true;
+
+      let updated = 0;
+      try {
+        for (let i = 0; i < albums.length; i++) {
+          const album = albums[i];
+          if (btn) btn.innerText = `${i + 1} / ${albums.length}`;
+          try {
+            let releaseId = album.discogsReleaseId;
+            if (!releaseId) {
+              let matches = await searchDiscogsByCode({ barcode: album.barcode, catno: album.catalogNumber, media: album.media }, token);
+              if (matches.length === 0) {
+                const q = `${splitArtistNames(album.artist)[0] || album.artist} ${album.title}`.trim();
+                matches = await searchDiscogsReleases(q, token, album.media);
+              }
+              if (matches.length > 0) releaseId = String(matches[0].id);
+            }
+            if (releaseId) {
+              const detail = await fetchDiscogsReleaseDetails(releaseId, album.media, token);
+              album.discogsReleaseId = detail.discogsReleaseId;
+              album.discogsUri = detail.discogsUri;
+              album.lowestPrice = detail.lowestPrice;
+              album.numForSale = detail.numForSale;
+              album.priceUpdatedAt = new Date().toISOString().slice(0, 10);
+              if (!album.catalogNumber && detail.catno) album.catalogNumber = detail.catno;
+              if (!album.country && detail.country) album.country = detail.country;
+              updated++;
+            }
+          } catch (innerErr) {}
+          await sleep(1100);
+        }
+        saveAndRender();
+        alert(lang === 'ko'
+          ? `총 ${albums.length}장 중 ${updated}장의 시세가 갱신되었습니다.`
+          : `Updated market values for ${updated} of ${albums.length} releases.`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = originText; }
+      }
+    }
+
     // === 초기화 ===
     window.addEventListener('DOMContentLoaded', async () => {
       try {
@@ -1994,7 +2319,7 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeGenreDropdown(); closeStatsDropdown(); }
+      if (e.key === 'Escape') closeAllDropdowns();
       if (viewMode !== 'coverflow') return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (document.querySelector('.modal-backdrop.open')) return;
@@ -2198,7 +2523,7 @@
       el.classList.remove('hidden');
     }
 
-    // === 3단계 스캔 위저드 ===
+    // === 3단계 스캔 위저드 + 중복 구매 방지 ===
     function selectUploadMedia(media) {
       selectedMedia = media;
       document.querySelectorAll('.wizard-fmt-btn').forEach(btn => {
@@ -2312,6 +2637,17 @@
       if (submitBtn) submitBtn.disabled = !hasAnyPhoto;
     }
 
+    function findDuplicateAlbum(title, artist, barcode, media) {
+      const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+      const nt = norm(title);
+      const na = norm(artist);
+      return albums.find(a => {
+        if (barcode && a.barcode && a.barcode === barcode && a.media === media) return true;
+        if (nt && na && norm(a.title) === nt && norm(a.artist) === na && a.media === media) return true;
+        return false;
+      });
+    }
+
     async function submitScanWizard() {
       const photos = [];
       if (wizardData.front) photos.push({ role: 'Front Cover', data: wizardData.front });
@@ -2328,24 +2664,24 @@
           : `Analyzing ${photos.length} scanned image(s)...`);
 
         const imageLabels = photos.map((p, idx) => `Image ${idx + 1}: ${p.role}`).join(', ');
-        const reviewLangInstruction = lang === 'en'
-          ? 'Write reviewSummary in concise English (under 65 chars).'
-          : 'Write reviewSummary in natural Korean (under 45 Korean chars).';
 
         const prompt = `You are analyzing ${photos.length} photo(s) of a physical music release (${selectedMedia}): [${imageLabels}].
 Combine details across ALL provided images (cover artwork, back cover barcode, and center disc label catalog number) and output ONLY valid JSON without markdown blocks.
 
 1. barcode: Extract digits only if a barcode appears in any image, else "".
-2. catalogNumber: Extract the record label catalog number printed on the back cover, spine, or center label (e.g. "VHJD-370", "DU42214", "2532 032"), else "".
-3. title & artist: If Korean release, put official Korean in title/artist and English/original in altTitle/altArtist. If international release, put original language in title/artist and Korean common name (if any) in altTitle/altArtist.
-4. genre: Choose strictly one of: "JAZZ", "POP", "K-POP", "ROCK", "CLASSICAL", "OST", "기타".
-5. mustListen: 2~3 actual notable tracks from this album.
-6. rating (1~5 integer): Strict objective music critic score.
-7. reviewSummary: ${reviewLangInstruction}
+2. catalogNumber: Extract the record label catalog number printed on the back cover, spine, or center label (e.g. "RLP9399", "VHJD-370", "2531 287"), else "".
+3. country: Extract pressing country if printed (e.g. "Germany", "US", "Japan", "Korea"), else "".
+4. title & artist: If Korean release, put official Korean in title/artist and English/original in altTitle/altArtist. If international release, put original language in title/artist and Korean common name (if any) in altTitle/altArtist.
+5. genre: Choose strictly one of: "JAZZ", "POP", "K-POP", "ROCK", "CLASSICAL", "OST", "기타".
+6. mustListen: 2~3 actual notable tracks from this album.
+7. rating (1~5 integer): Strict objective music critic score.
+8. reviewSummaryKo: Natural Korean one-line critic summary (under 45 Korean chars).
+9. reviewSummaryEn: Concise English one-line critic summary (under 65 chars).
 
 {
   "barcode": "",
   "catalogNumber": "",
+  "country": "",
   "title": "",
   "altTitle": "",
   "artist": "",
@@ -2353,7 +2689,8 @@ Combine details across ALL provided images (cover artwork, back cover barcode, a
   "genre": "JAZZ",
   "year": "",
   "rating": 4,
-  "reviewSummary": "",
+  "reviewSummaryKo": "",
+  "reviewSummaryEn": "",
   "mustListen": ["Track 1", "Track 2"]
 }`;
 
@@ -2366,6 +2703,17 @@ Combine details across ALL provided images (cover artwork, back cover barcode, a
 
         const cleanBarcode = String(parsed.barcode || '').replace(/[^0-9]/g, '');
         const cleanCatNo = String(parsed.catalogNumber || '').trim();
+        const dup = findDuplicateAlbum(parsed.title, parsed.artist, cleanBarcode, selectedMedia);
+        if (dup) {
+          const proceed = confirm(lang === 'ko'
+            ? `⚠️ 이미 소장 중인 음반입니다!\n[${dup.media}] ${dup.artist} — ${dup.title}\n\n그래도 중복으로 추가할까요?`
+            : `⚠️ Duplicate detected in your archive!\n[${dup.media}] ${dup.artist} — ${dup.title}\n\nAdd another copy anyway?`);
+          if (!proceed) {
+            setStatus('');
+            return;
+          }
+        }
+
         const codeInfo = [
           cleanBarcode ? `Barcode: ${cleanBarcode}` : '',
           cleanCatNo ? `Cat#: ${cleanCatNo}` : ''
@@ -2393,6 +2741,9 @@ Combine details across ALL provided images (cover artwork, back cover barcode, a
         const finalImage = useOfficialCover ? official.cover : (frontPhotoBackup || FALLBACK_COVER);
         const numRating = Math.min(5, Math.max(1, Math.round(Number(parsed.rating) || 4)));
 
+        const koReview = parsed.reviewSummaryKo ? String(parsed.reviewSummaryKo).trim() : '';
+        const enReview = parsed.reviewSummaryEn ? String(parsed.reviewSummaryEn).trim() : '';
+
         const newAlbum = {
           id: String(Date.now()),
           title: official.matchedTitle || parsed.title || 'Untitled',
@@ -2400,11 +2751,16 @@ Combine details across ALL provided images (cover artwork, back cover barcode, a
           media: selectedMedia,
           genre: normalizeGenre(parsed.genre),
           year: official.matchedYear || (parsed.year ? String(parsed.year).slice(0, 4) : ''),
+          country: official.country || parsed.country || '',
+          condition: '',
+          purchasePrice: '',
           barcode: cleanBarcode,
-          catalogNumber: cleanCatNo,
+          catalogNumber: cleanCatNo || official.catno || '',
           qty: 1,
           rating: numRating,
-          reviewSummary: parsed.reviewSummary ? String(parsed.reviewSummary).trim() : '',
+          reviewSummary: koReview || enReview,
+          reviewSummaryKo: koReview,
+          reviewSummaryEn: enReview,
           mustListen: Array.isArray(parsed.mustListen) ? parsed.mustListen : [],
           image: finalImage,
           tracks: official.tracks || [],
@@ -2435,7 +2791,7 @@ Combine details across ALL provided images (cover artwork, back cover barcode, a
       }
     }
 
-    // === 평론 일괄채점 ===
+    // === 평론 일괄채점 (한/영 동시 생성) ===
     async function reRateAllAlbums() {
       if (!localStorage.getItem('gemini_api_key')) {
         document.getElementById('apiCard')?.classList.remove('hidden');
@@ -2444,8 +2800,8 @@ Combine details across ALL provided images (cover artwork, back cover barcode, a
       }
       if (!Array.isArray(albums) || albums.length === 0) return;
       if (!confirm(lang === 'ko'
-        ? `현재 등록된 ${albums.length}장의 음반을 평론가 기준 별점과 한 줄 평으로 업데이트할까요?`
-        : `Update critic ratings and reviews for all ${albums.length} releases?`)) return;
+        ? `현재 등록된 ${albums.length}장의 음반을 평론가 기준 별점과 한·영 이중 평론으로 업데이트할까요?`
+        : `Update critic ratings and bilingual (KO/EN) reviews for all ${albums.length} releases?`)) return;
 
       const btn = document.getElementById('reRateBtn');
       const originHtml = btn ? btn.innerHTML : '';
@@ -2463,19 +2819,15 @@ Combine details across ALL provided images (cover artwork, back cover barcode, a
             `${idx}. Title: "${a.title}" | Artist: "${a.artist}" | Year: "${a.year || ''}" | Genre: "${a.genre || ''}"`
           ).join('\n');
 
-          const summaryLang = lang === 'en'
-            ? 'concise English critic summary (under 65 chars)'
-            : '한국어 한 줄 평론 요약 (45자 이내)';
-
-          const prompt = `Evaluate each release below based on objective music critic consensus with an integer rating (1~5) and a ${summaryLang}. Output JSON only.
+          const prompt = `Evaluate each release below based on objective music critic consensus with an integer rating (1~5) and BOTH a Korean summary (under 45 Korean chars) and an English summary (under 65 chars). Output JSON only.
 
 Releases:
 ${listText}
 
 JSON format:
-{ "results": [ { "index": 0, "rating": 4, "reviewSummary": "..." } ] }`;
+{ "results": [ { "index": 0, "rating": 4, "reviewSummaryKo": "...", "reviewSummaryEn": "..." } ] }`;
 
-          const parsed = await callGeminiJson([{ text: prompt }], 22000);
+          const parsed = await callGeminiJson([{ text: prompt }], 26000);
           const rows = Array.isArray(parsed) ? parsed : (parsed.results || []);
 
           rows.forEach((row, i) => {
@@ -2483,12 +2835,18 @@ JSON format:
             const target = chunk[idx];
             if (!target) return;
             target.rating = Math.min(5, Math.max(1, Math.round(Number(row.rating) || target.rating || 4)));
-            if (row.reviewSummary) target.reviewSummary = String(row.reviewSummary).trim();
+            if (row.reviewSummaryKo) {
+              target.reviewSummaryKo = String(row.reviewSummaryKo).trim();
+              target.reviewSummary = target.reviewSummaryKo;
+            }
+            if (row.reviewSummaryEn) {
+              target.reviewSummaryEn = String(row.reviewSummaryEn).trim();
+            }
           });
         }
 
         saveAndRender();
-        alert(lang === 'ko' ? '평론 별점과 한 줄 평이 업데이트되었습니다.' : 'Critic scores updated.');
+        alert(lang === 'ko' ? '모든 음반의 별점과 한·영 평론이 업데이트되었습니다.' : 'Critic scores & bilingual reviews updated.');
       } catch (e) {
         saveAndRender();
         alert(`Error:\n${e.message}`);
@@ -2674,40 +3032,55 @@ JSON format:
       }
     }
 
-    // === Discogs API & Market Value ===
-    async function searchDiscogsReleases(query, token) {
+    // === Discogs API (포맷 자동 필터 적용) ===
+    function getDiscogsFormatParam(media) {
+      const m = String(media || '').toUpperCase();
+      if (m === 'LP') return '&format=Vinyl';
+      if (m === 'CD') return '&format=CD';
+      if (m === 'TAPE') return '&format=Cassette';
+      return '';
+    }
+
+    async function searchDiscogsReleases(query, token, media = '') {
       const trimmed = String(query || '').trim();
       const digitsOnly = trimmed.replace(/[\s-]/g, '');
-      let url = '';
+      const fmtParam = getDiscogsFormatParam(media);
+      let baseUrl = '';
 
       if (/^barcode:/i.test(trimmed)) {
         const code = trimmed.replace(/^barcode:/i, '').replace(/[^0-9]/g, '');
-        url = `https://api.discogs.com/database/search?barcode=${encodeURIComponent(code)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+        baseUrl = `https://api.discogs.com/database/search?barcode=${encodeURIComponent(code)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
       } else if (/^catno:/i.test(trimmed)) {
         const cat = trimmed.replace(/^catno:/i, '').trim();
-        url = `https://api.discogs.com/database/search?catno=${encodeURIComponent(cat)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+        baseUrl = `https://api.discogs.com/database/search?catno=${encodeURIComponent(cat)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
       } else if (/^\d{8,14}$/.test(digitsOnly)) {
-        url = `https://api.discogs.com/database/search?barcode=${encodeURIComponent(digitsOnly)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+        baseUrl = `https://api.discogs.com/database/search?barcode=${encodeURIComponent(digitsOnly)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
       } else {
-        url = `https://api.discogs.com/database/search?q=${encodeURIComponent(trimmed)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+        baseUrl = `https://api.discogs.com/database/search?q=${encodeURIComponent(trimmed)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
       }
 
-      const res = await fetch(url);
+      const res = await fetch(baseUrl + fmtParam);
       if (res.status === 401) throw new Error('Invalid Discogs token.');
       if (!res.ok) throw new Error(`Discogs API Error (HTTP ${res.status})`);
       const data = await res.json();
-      return Array.isArray(data.results) ? data.results : [];
+      const results = Array.isArray(data.results) ? data.results : [];
+      if (results.length > 0 || !fmtParam) return results;
+
+      const fallbackRes = await fetch(baseUrl);
+      if (!fallbackRes.ok) return [];
+      const fallbackData = await fallbackRes.json();
+      return Array.isArray(fallbackData.results) ? fallbackData.results : [];
     }
 
-    async function searchDiscogsByCode({ barcode, catno }, token) {
+    async function searchDiscogsByCode({ barcode, catno, media }, token) {
       if (barcode) {
-        const byBarcode = await searchDiscogsReleases(`barcode:${barcode}`, token);
+        const byBarcode = await searchDiscogsReleases(`barcode:${barcode}`, token, media);
         if (byBarcode.length > 0) return byBarcode;
       }
       if (catno) {
-        const byCat = await searchDiscogsReleases(`catno:${catno}`, token);
+        const byCat = await searchDiscogsReleases(`catno:${catno}`, token, media);
         if (byCat.length > 0) return byCat;
-        const byQuery = await searchDiscogsReleases(catno, token);
+        const byQuery = await searchDiscogsReleases(catno, token, media);
         if (byQuery.length > 0) return byQuery;
       }
       return [];
@@ -2769,8 +3142,9 @@ JSON format:
       const numForSale = typeof data.num_for_sale === 'number' ? data.num_for_sale : 0;
       const discogsUri = data.uri || `https://www.discogs.com/release/${releaseId}`;
       const catno = (Array.isArray(data.labels) && data.labels[0]?.catno) ? data.labels[0].catno : '';
+      const country = data.country || '';
 
-      return { tracks, cover, year, releaseTitle, releaseArtist, discogsReleaseId: String(releaseId), lowestPrice, numForSale, discogsUri, catno };
+      return { tracks, cover, year, releaseTitle, releaseArtist, discogsReleaseId: String(releaseId), lowestPrice, numForSale, discogsUri, catno, country };
     }
 
     async function checkMarketPriceNow(id, btnEl) {
@@ -2790,10 +3164,10 @@ JSON format:
       try {
         let releaseId = album.discogsReleaseId;
         if (!releaseId) {
-          let matches = await searchDiscogsByCode({ barcode: album.barcode, catno: album.catalogNumber }, token);
+          let matches = await searchDiscogsByCode({ barcode: album.barcode, catno: album.catalogNumber, media: album.media }, token);
           if (matches.length === 0) {
             const q = `${splitArtistNames(album.artist)[0] || album.artist} ${album.title}`.trim();
-            matches = await searchDiscogsReleases(q, token);
+            matches = await searchDiscogsReleases(q, token, album.media);
           }
           if (matches.length === 0) {
             alert(lang === 'ko' ? '일치하는 Discogs 판본을 찾지 못했습니다.' : 'No matching pressing found on Discogs.');
@@ -2809,6 +3183,7 @@ JSON format:
         album.numForSale = detail.numForSale;
         album.priceUpdatedAt = new Date().toISOString().slice(0, 10);
         if (!album.catalogNumber && detail.catno) album.catalogNumber = detail.catno;
+        if (!album.country && detail.country) album.country = detail.country;
 
         saveAndRender();
       } catch (e) {
@@ -2854,6 +3229,14 @@ JSON format:
           </div>
         </div>
       `;
+    }
+
+    function buildCollectorSpecsHtml(album) {
+      const tags = [];
+      if (album.country) tags.push(`<span class="spec-tag">${escapeHtml(album.country)}</span>`);
+      if (album.condition) tags.push(`<span class="spec-tag">GRADE ${escapeHtml(album.condition)}</span>`);
+      if (album.purchasePrice) tags.push(`<span class="spec-tag">PAID ${escapeHtml(album.purchasePrice)}</span>`);
+      return tags.length > 0 ? `<div class="collector-specs">${tags.join('')}</div>` : '';
     }
 
     // === iTunes / Discogs 통합 검색 ===
@@ -3093,19 +3476,21 @@ JSON format:
 
     async function fetchOfficialAlbumData(title, artist, media, year, mustListen, genre, altTitle = '', altArtist = '', barcode = '', catno = '') {
       let cover = null, tracks = null, matchedTitle = '', matchedArtist = '', matchedYear = '';
-      let discogsReleaseId = '', discogsUri = '', lowestPrice = null, numForSale = null;
+      let discogsReleaseId = '', discogsUri = '', lowestPrice = null, numForSale = null, country = '', matchedCatno = '';
 
       const discogsToken = localStorage.getItem('discogs_token');
 
       if ((barcode || catno) && discogsToken) {
         try {
-          const codeMatches = await searchDiscogsByCode({ barcode, catno }, discogsToken);
+          const codeMatches = await searchDiscogsByCode({ barcode, catno, media }, discogsToken);
           if (codeMatches.length > 0) {
             const detail = await fetchDiscogsReleaseDetails(codeMatches[0].id, media, discogsToken);
             discogsReleaseId = detail.discogsReleaseId;
             discogsUri = detail.discogsUri;
             lowestPrice = detail.lowestPrice;
             numForSale = detail.numForSale;
+            country = detail.country || '';
+            matchedCatno = detail.catno || '';
             if (detail.tracks && detail.tracks.length > 0) {
               const effTitle = detail.releaseTitle || title;
               const effArtist = detail.releaseArtist || artist;
@@ -3161,7 +3546,7 @@ JSON format:
 
           let dResults = [];
           for (const dq of dQueries) {
-            dResults = await searchDiscogsReleases(dq, discogsToken);
+            dResults = await searchDiscogsReleases(dq, discogsToken, media);
             if (dResults.length > 0) break;
           }
 
@@ -3172,6 +3557,8 @@ JSON format:
               discogsUri = detail.discogsUri;
               lowestPrice = detail.lowestPrice;
               numForSale = detail.numForSale;
+              if (!country) country = detail.country || '';
+              if (!matchedCatno) matchedCatno = detail.catno || '';
             }
             if ((!tracks || tracks.length === 0) && detail.tracks && detail.tracks.length > 0) {
               const localized = await localizeTracksToKorean(searchTitle, searchArtist, mustListen, genre, detail.tracks, false);
@@ -3183,7 +3570,7 @@ JSON format:
         } catch (e) {}
       }
 
-      return { cover, tracks, matchedTitle, matchedArtist, matchedYear, discogsReleaseId, discogsUri, lowestPrice, numForSale };
+      return { cover, tracks, matchedTitle, matchedArtist, matchedYear, discogsReleaseId, discogsUri, lowestPrice, numForSale, country, catno: matchedCatno };
     }
 
     // === 후보 선택 모달 ===
@@ -3218,6 +3605,8 @@ JSON format:
         return;
       }
 
+      const album = albums.find(a => String(a.id) === String(pickerTargetAlbumId));
+
       if (pickerSource === 'discogs') {
         const token = localStorage.getItem('discogs_token');
         if (!token) {
@@ -3228,9 +3617,9 @@ JSON format:
           return;
         }
 
-        listEl.innerHTML = `<div class="picker-status">Searching Discogs...</div>`;
+        listEl.innerHTML = `<div class="picker-status">Searching Discogs (${album?.media || 'ALL'})...</div>`;
         try {
-          const results = await searchDiscogsReleases(queryText, token);
+          const results = await searchDiscogsReleases(queryText, token, album?.media || '');
           pickerCandidates = results;
           if (results.length === 0) {
             listEl.innerHTML = `<div class="picker-status">${lang === 'ko' ? '검색 결과가 없습니다.' : 'No Discogs results found.'}</div>`;
@@ -3262,7 +3651,6 @@ JSON format:
 
       listEl.innerHTML = `<div class="picker-status">Searching iTunes...</div>`;
       try {
-        const album = albums.find(a => String(a.id) === String(pickerTargetAlbumId));
         const variants = buildSearchVariants([queryText, ...expandAlbumTitleSynonyms(queryText)]);
         const targetTitles = album ? [...variants, ...expandAlbumTitleSynonyms(album.title)] : variants;
         const targetArtists = album ? [...variants, ...splitArtistNames(album.artist)] : variants;
@@ -3316,6 +3704,9 @@ JSON format:
           album.lowestPrice = detail.lowestPrice;
           album.numForSale = detail.numForSale;
           album.priceUpdatedAt = new Date().toISOString().slice(0, 10);
+          if (detail.country) album.country = detail.country;
+          if (detail.catno) album.catalogNumber = detail.catno;
+          else if (chosen.catno) album.catalogNumber = chosen.catno;
 
           if (detail.tracks && detail.tracks.length > 0) {
             const localized = await localizeTracksToKorean(album.title, album.artist, album.mustListen, album.genre, detail.tracks, false);
@@ -3325,7 +3716,6 @@ JSON format:
           const newCover = detail.cover || chosen.cover_image;
           if (newCover && !keepUploaded && !hasCustomPhoto) album.image = newCover;
           if (detail.year && !album.year) album.year = detail.year;
-          if (chosen.catno && !album.catalogNumber) album.catalogNumber = chosen.catno;
         } else {
           const rawSongs = await lookupItunesTracksWithRetry(chosen.collectionId, pickerStoreParams);
           if (rawSongs.length > 0) {
@@ -3359,9 +3749,13 @@ JSON format:
       document.getElementById('editGenre').value = normalizeGenre(album.genre);
       document.getElementById('editYear').value = album.year || '';
       document.getElementById('editRating').value = String(album.rating || 4);
+      document.getElementById('editCountry').value = album.country || '';
+      document.getElementById('editCondition').value = album.condition || '';
+      document.getElementById('editPurchasePrice').value = album.purchasePrice || '';
       document.getElementById('editBarcode').value = album.barcode || '';
       document.getElementById('editCatalogNo').value = album.catalogNumber || '';
-      document.getElementById('editReview').value = album.reviewSummary || '';
+      document.getElementById('editReviewKo').value = album.reviewSummaryKo || (hasKorean(album.reviewSummary) ? album.reviewSummary : '');
+      document.getElementById('editReviewEn').value = album.reviewSummaryEn || (!hasKorean(album.reviewSummary) ? (album.reviewSummary || '') : '');
       document.getElementById('editMustListen').value = Array.isArray(album.mustListen) ? album.mustListen.join(', ') : '';
       document.getElementById('editCoverFile').value = '';
       document.getElementById('editModal').classList.add('open');
@@ -3390,6 +3784,7 @@ JSON format:
 
       const prevBarcode = album.barcode;
       const prevCat = album.catalogNumber;
+      const prevMedia = album.media;
 
       album.title = document.getElementById('editTitle').value.trim() || album.title;
       album.artist = document.getElementById('editArtist').value.trim() || album.artist;
@@ -3397,12 +3792,17 @@ JSON format:
       album.genre = normalizeGenre(document.getElementById('editGenre').value);
       album.year = document.getElementById('editYear').value.trim();
       album.rating = Math.min(5, Math.max(1, Number(document.getElementById('editRating').value) || 4));
+      album.country = document.getElementById('editCountry').value.trim();
+      album.condition = document.getElementById('editCondition').value;
+      album.purchasePrice = document.getElementById('editPurchasePrice').value.trim();
       album.barcode = document.getElementById('editBarcode').value.replace(/[^0-9]/g, '');
       album.catalogNumber = document.getElementById('editCatalogNo').value.trim();
-      album.reviewSummary = document.getElementById('editReview').value.trim();
+      album.reviewSummaryKo = document.getElementById('editReviewKo').value.trim();
+      album.reviewSummaryEn = document.getElementById('editReviewEn').value.trim();
+      album.reviewSummary = album.reviewSummaryKo || album.reviewSummaryEn;
       album.mustListen = document.getElementById('editMustListen').value.split(',').map(s => s.trim()).filter(Boolean);
 
-      if (album.barcode !== prevBarcode || album.catalogNumber !== prevCat) {
+      if (album.barcode !== prevBarcode || album.catalogNumber !== prevCat || album.media !== prevMedia) {
         album.discogsReleaseId = '';
         album.lowestPrice = null;
         album.numForSale = null;
@@ -3563,6 +3963,7 @@ JSON format:
       const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
       const mustText = getMatchedMustText(album);
       const sidesHtml = buildSidesHtml(album);
+      const reviewText = getAlbumReview(album);
 
       bodyEl.innerHTML = `
         <div style="display:flex; gap:20px; align-items:flex-start; margin-bottom:18px;">
@@ -3579,8 +3980,9 @@ JSON format:
             </div>
             <div class="album-title" style="font-size:24px;">${escapeHtml(album.title)}</div>
             <div class="album-meta">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
-            <div class="album-rating">${stars} <span style="font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0;">${rating}.0</span></div>
-            ${album.reviewSummary ? `<p class="showcase-review" style="font-size:14px; margin-top:6px;">${escapeHtml(album.reviewSummary)}</p>` : ''}
+            ${buildCollectorSpecsHtml(album)}
+            <div class="album-rating" style="margin-top:6px;">${stars} <span style="font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0;">${rating}.0</span></div>
+            ${reviewText ? `<p class="showcase-review" style="font-size:14px; margin-top:6px;">${escapeHtml(reviewText)}</p>` : ''}
             ${mustText ? `<div class="album-must" style="margin-top:6px;">${t('mustListen')}: ${escapeHtml(mustText)}</div>` : ''}
           </div>
         </div>
@@ -3596,7 +3998,7 @@ JSON format:
       `;
     }
 
-    // === 필터 & 뷰 전환 ===
+    // === 필터 · 검색 · 정렬 ===
     function setMediaFilter(media) {
       filterMedia = media;
       coverFlowIndex = 0; cfCurrentPos = 0; cfTargetPos = 0;
@@ -3627,24 +4029,36 @@ JSON format:
     }
 
     function getFilteredAlbums() {
-      return albums.filter(a => {
+      const q = searchQuery.toLowerCase();
+      let list = albums.filter(a => {
         const matchMedia = filterMedia === 'ALL' || a.media === filterMedia;
         const matchGenre = filterGenre === 'ALL' || normalizeGenre(a.genre) === filterGenre;
-        return matchMedia && matchGenre;
+        if (!matchMedia || !matchGenre) return false;
+        if (!q) return true;
+
+        const haystack = [
+          a.title, a.artist, a.catalogNumber, a.barcode, a.country, a.year,
+          a.reviewSummary, a.reviewSummaryKo, a.reviewSummaryEn,
+          ...(a.tracks || []).flatMap(g => (g.songs || []).map(s => typeof s === 'string' ? s : s.title))
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
       });
+
+      if (sortMode === 'artist') {
+        list = [...list].sort((a, b) => String(a.artist || '').localeCompare(String(b.artist || '')));
+      } else if (sortMode === 'rating') {
+        list = [...list].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+      } else if (sortMode === 'price') {
+        list = [...list].sort((a, b) => (Number(b.lowestPrice) || -1) - (Number(a.lowestPrice) || -1));
+      }
+      return list;
     }
 
     function getStatsLabel(count) {
       const genreName = filterGenre === '기타' ? t('otherGenre') : filterGenre;
-      if (filterMedia === 'ALL' && filterGenre === 'ALL') {
-        return `${t('allMedia')} — ${count}`;
-      }
-      if (filterMedia !== 'ALL' && filterGenre !== 'ALL') {
-        return `${filterMedia} / ${genreName} — ${count}`;
-      }
-      if (filterGenre !== 'ALL') {
-        return `${genreName} — ${count}`;
-      }
+      if (filterMedia === 'ALL' && filterGenre === 'ALL') return `${t('allMedia')} — ${count}`;
+      if (filterMedia !== 'ALL' && filterGenre !== 'ALL') return `${filterMedia} / ${genreName} — ${count}`;
+      if (filterGenre !== 'ALL') return `${genreName} — ${count}`;
       return `${filterMedia} — ${count}`;
     }
 
@@ -3792,6 +4206,7 @@ JSON format:
       const rating = Math.min(5, Math.max(1, Math.round(Number(album.rating) || 5)));
       const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
       const mustText = getMatchedMustText(album);
+      const reviewText = getAlbumReview(album);
 
       showcaseEl.innerHTML = `
         <div class="showcase-info-pane">
@@ -3804,6 +4219,7 @@ JSON format:
             </div>
             <div class="showcase-title">${escapeHtml(album.title)}</div>
             <div class="showcase-artist">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
+            ${buildCollectorSpecsHtml(album)}
           </div>
 
           <div class="showcase-rating-row">
@@ -3811,7 +4227,7 @@ JSON format:
             <span class="showcase-score">${rating}.0 / 5.0</span>
           </div>
 
-          ${album.reviewSummary ? `<p class="showcase-review">${escapeHtml(album.reviewSummary)}</p>` : ''}
+          ${reviewText ? `<p class="showcase-review">${escapeHtml(reviewText)}</p>` : ''}
 
           ${mustText ? `
             <div class="showcase-must">
@@ -3986,6 +4402,7 @@ JSON format:
         const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
         const mustText = getMatchedMustText(album);
         const sidesHtml = buildSidesHtml(album);
+        const reviewText = getAlbumReview(album);
 
         return `
           <div id="card-${escapeHtml(album.id)}" class="album-card">
@@ -4003,8 +4420,9 @@ JSON format:
                 </div>
                 <div class="album-title">${escapeHtml(album.title)}</div>
                 <div class="album-meta">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
-                <div class="album-rating">${stars} <span style="font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0;">${rating}.0</span></div>
-                ${album.reviewSummary ? `<div class="album-review">${escapeHtml(album.reviewSummary)}</div>` : ''}
+                ${buildCollectorSpecsHtml(album)}
+                <div class="album-rating" style="margin-top:4px;">${stars} <span style="font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0;">${rating}.0</span></div>
+                ${reviewText ? `<div class="album-review">${escapeHtml(reviewText)}</div>` : ''}
                 ${mustText ? `<div class="album-must">${t('mustListen')}: ${escapeHtml(mustText)}</div>` : ''}
               </div>
               <div class="album-side-actions" onclick="event.stopPropagation()">
