@@ -77,6 +77,8 @@
       --blue: #2563eb;
       --green: #16a34a;
       --red: #dc2626;
+      --neon-mint: #00f5d4;
+      --neon-cyan: #38bdf8;
     }
     * { box-sizing: border-box; }
     body {
@@ -89,7 +91,74 @@
     }
     .container { max-width: 960px; margin: 0 auto; }
 
-    /* 상단 헤더 & 세련된 형광 네온 타이틀 */
+    /* 네온 글로우 & LP 반사광 애니메이션 */
+    @keyframes neonPulse {
+      0%, 100% {
+        box-shadow:
+          0 0 11px rgba(0, 245, 212, 0.42),
+          0 0 24px rgba(56, 189, 248, 0.22),
+          0 16px 36px rgba(0, 0, 0, 0.88);
+      }
+      50% {
+        box-shadow:
+          0 0 18px rgba(0, 245, 212, 0.65),
+          0 0 34px rgba(56, 189, 248, 0.34),
+          0 18px 42px rgba(0, 0, 0, 0.92);
+      }
+    }
+    @keyframes vinylGleam {
+      0%, 100% { transform: rotate(0deg); opacity: 0.78; }
+      50% { transform: rotate(16deg); opacity: 1; }
+    }
+
+    /* 반쯤 보이는 LP 음반 공통 스타일 */
+    .vinyl-disc {
+      position: absolute;
+      top: 3%;
+      right: 0;
+      width: 94%;
+      height: 94%;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center,
+          #121212 0%, #121212 6%,
+          #b45309 6.5%, #f59e0b 8.5%, #d97706 16.5%, #92400e 17.5%,
+          #141418 18%,
+          #1f1f26 24%, #101014 25.5%,
+          #202028 32%, #101014 33.5%,
+          #202028 40%, #101014 41.5%,
+          #202028 48%, #101014 49.5%,
+          #21212a 57%, #111115 58.5%,
+          #21212a 66%, #101014 68%
+        );
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.82),
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .vinyl-disc::after {
+      content: "";
+      position: absolute;
+      inset: -12%;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 22deg at 50% 50%,
+        transparent 0deg,
+        rgba(255, 255, 255, 0.28) 22deg,
+        rgba(0, 245, 212, 0.16) 36deg,
+        transparent 62deg,
+        transparent 180deg,
+        rgba(255, 255, 255, 0.22) 204deg,
+        rgba(56, 189, 248, 0.14) 218deg,
+        transparent 246deg
+      );
+      animation: vinylGleam 4.2s ease-in-out infinite;
+    }
+
+    /* 상단 헤더 & 형광 네온 타이틀 */
     .header {
       display: flex;
       align-items: center;
@@ -372,16 +441,19 @@
       border-color: var(--blue);
     }
 
-    /* 1. 리스트 뷰 카드 */
+    /* 1. 리스트 뷰 카드 & LP 슬리브 */
     .album-list { display: flex; flex-direction: column; gap: 12px; }
     .album-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
-      transition: border-color 0.15s;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .album-card:hover { border-color: #3f3f46; }
+    .album-card.is-selected {
+      border-color: rgba(0, 245, 212, 0.45);
+    }
     .album-main {
       display: flex;
       gap: 14px;
@@ -389,14 +461,36 @@
       cursor: pointer;
       user-select: none;
     }
-    .album-cover {
+    .list-cover-wrap {
+      position: relative;
       width: 96px;
       height: 96px;
+      margin-right: 34px;
+      flex-shrink: 0;
+    }
+    .list-cover-wrap .vinyl-disc {
+      transform: translateX(38%);
+    }
+    .album-card:hover .list-cover-wrap .vinyl-disc,
+    .album-card.is-selected .list-cover-wrap .vinyl-disc {
+      transform: translateX(46%);
+    }
+    .album-cover {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
       border-radius: 10px;
       object-fit: cover;
       background: #27272a;
-      flex-shrink: 0;
-      border: 1px solid #323238;
+      display: block;
+      border: 1px solid #3f3f46;
+      box-shadow: 4px 0 12px rgba(0, 0, 0, 0.78);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .album-card.is-selected .album-cover {
+      border-color: rgba(0, 245, 212, 0.78);
+      animation: neonPulse 3.2s ease-in-out infinite;
     }
     .album-info { flex: 1; min-width: 0; }
     .album-title-row {
@@ -488,8 +582,8 @@
     }
     .cover-tile:hover {
       transform: translateY(-3px) scale(1.015);
-      border-color: var(--amber);
-      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6);
+      border-color: rgba(0, 245, 212, 0.72);
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.35), 0 12px 24px rgba(0, 0, 0, 0.65);
     }
     .cover-tile img {
       width: 100%;
@@ -535,24 +629,24 @@
       text-overflow: ellipsis;
     }
 
-    /* 3. 아이팟 커버플로우 (60fps 물리 관성 3D 주크박스) */
+    /* 3. 아이팟 커버플로우 (60fps 물리 관성 3D 주크박스 + 반쯤 나오는 LP & 네온 글로우) */
     .cf-wrapper {
       background: radial-gradient(ellipse at center, #222228 0%, #121215 74%);
       border: 1px solid #27272a;
       border-radius: 16px;
-      padding: 12px 10px 14px;
+      padding: 16px 10px 14px;
       margin-bottom: 12px;
       overflow: hidden;
     }
     .cf-stage {
       position: relative;
-      height: 232px;
+      height: 238px;
       perspective: 1050px;
       transform-style: preserve-3d;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
+      overflow: visible;
       touch-action: pan-y;
       user-select: none;
       -webkit-user-select: none;
@@ -567,7 +661,15 @@
       -webkit-box-reflect: below 5px linear-gradient(transparent 64%, rgba(0, 0, 0, 0.35));
       will-change: transform, opacity;
     }
+    .cf-item .vinyl-disc {
+      transform: translateX(0%);
+    }
+    .cf-item.is-center .vinyl-disc {
+      transform: translateX(46%);
+    }
     .cf-item img {
+      position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -576,12 +678,12 @@
       pointer-events: none;
       -webkit-user-drag: none;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 5px 12px 28px rgba(0, 0, 0, 0.78);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .cf-item.is-center img {
-      border-color: rgba(0, 245, 212, 0.55);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+      border: 1.5px solid rgba(0, 245, 212, 0.8);
+      animation: neonPulse 3.2s ease-in-out infinite;
     }
     .cf-controls {
       display: flex;
@@ -867,11 +969,11 @@
       body { padding: 10px 12px 50px; }
       .header h1 { font-size: 20px; }
       .hide-mobile { display: none; }
-      .album-cover { width: 82px; height: 82px; }
+      .list-cover-wrap { width: 82px; height: 82px; margin-right: 28px; }
       .album-title { font-size: 15px; }
       .grid-2 { grid-template-columns: 1fr; }
       .cover-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .cf-stage { height: 186px; }
+      .cf-stage { height: 192px; }
       .cf-item { width: 142px; height: 142px; }
     }
   </style>
@@ -1639,6 +1741,7 @@
         cfTargetPos = 0;
         saveAndRender();
         document.getElementById(`tracks-${newAlbum.id}`)?.classList.add('open');
+        document.getElementById(`card-${newAlbum.id}`)?.classList.add('is-selected');
 
         if (isBackScan && !cleanBarcode && !cleanCatNo && (!official.tracks || official.tracks.length === 0)) {
           setStatus(`⚠️ 바코드/음반번호가 흐릿해 인식되지 않았습니다. [수정] 또는 [DB 재검색]에서 직접 입력해 보세요.`, 'error');
@@ -1872,6 +1975,7 @@ ${listText}
       const res = await resolveAppleMusicAlbumBundle(album);
       saveAndRender();
       document.getElementById(`tracks-${album.id}`)?.classList.add('open');
+      document.getElementById(`card-${album.id}`)?.classList.add('is-selected');
 
       if (res.connected > 0) {
         alert(`✅ 총 ${res.total}곡 중 ${res.connected}곡에 미리듣기(▶)와 애플뮤직 직통 링크가 연결되었습니다!`);
@@ -1913,6 +2017,7 @@ ${listText}
         const bundle = await resolveAppleMusicAlbumBundle(album);
         saveAndRender();
         document.getElementById(`tracks-${album.id}`)?.classList.add('open');
+        document.getElementById(`card-${album.id}`)?.classList.add('is-selected');
 
         const updatedSong = album.tracks?.[sideIdx]?.songs?.[songIdx];
         const resolvedSongUrl = (typeof updatedSong === 'object' && updatedSong.appleMusicUrl) ? updatedSong.appleMusicUrl : '';
@@ -2182,6 +2287,7 @@ ${numberedInput}
       if (result.error) alert(`한글 변환 오류:\n${result.error}`);
       else { album.tracks = result.tracks; saveAndRender(); }
       document.getElementById(`tracks-${album.id}`)?.classList.add('open');
+      document.getElementById(`card-${album.id}`)?.classList.add('is-selected');
     }
 
     let jsonpSeq = 0;
@@ -2569,6 +2675,7 @@ ${numberedInput}
         closePickerModal();
         saveAndRender();
         document.getElementById(`tracks-${targetId}`)?.classList.add('open');
+        document.getElementById(`card-${targetId}`)?.classList.add('is-selected');
       } catch (e) {
         listEl.innerHTML = `<div class="picker-status">❌ 수록곡 불러오기 실패: ${escapeHtml(e.message)}<br/><small>잠시 후 다시 클릭해 보세요.</small></div>`;
       }
@@ -2700,6 +2807,7 @@ ${numberedInput}
       closeTrackEditModal();
       saveAndRender();
       document.getElementById(`tracks-${targetId}`)?.classList.add('open');
+      document.getElementById(`card-${targetId}`)?.classList.add('is-selected');
     }
 
     // === 추천곡 🔥 토글 & 미리듣기 재생 ===
@@ -2720,6 +2828,7 @@ ${numberedInput}
 
       saveAndRender();
       document.getElementById(`tracks-${album.id}`)?.classList.add('open');
+      document.getElementById(`card-${album.id}`)?.classList.add('is-selected');
     }
 
     function toggleAudioPreview(btn, url) {
@@ -2769,7 +2878,11 @@ ${numberedInput}
     }
 
     function toggleTracks(id) {
-      document.getElementById(`tracks-${id}`)?.classList.toggle('open');
+      const panel = document.getElementById(`tracks-${id}`);
+      const card = document.getElementById(`card-${id}`);
+      if (!panel) return;
+      const isOpen = panel.classList.toggle('open');
+      if (card) card.classList.toggle('is-selected', isOpen);
     }
 
     // === 상세 모달 (커버 그리드 클릭 시 열림) ===
@@ -2796,7 +2909,10 @@ ${numberedInput}
 
       bodyEl.innerHTML = `
         <div style="display:flex; gap:14px; align-items:flex-start; margin-bottom:14px;">
-          <img class="album-cover" src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)}" onerror="this.src='${FALLBACK_COVER}'" />
+          <div class="list-cover-wrap" style="margin-right:42px;">
+            <div class="vinyl-disc" style="transform:translateX(46%);"></div>
+            <img class="album-cover" style="border-color:rgba(0,245,212,0.78); animation:neonPulse 3.2s ease-in-out infinite;" src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)}" onerror="this.src='${FALLBACK_COVER}'" />
+          </div>
           <div style="flex:1; min-width:0;">
             <div class="album-title-row">
               <span class="badge-media">${escapeHtml(album.media || 'LP')}</span>
@@ -2927,8 +3043,9 @@ ${numberedInput}
       if (!items.length) return;
 
       const isSmall = window.innerWidth <= 600;
-      const baseOffset = isSmall ? 88 : 116;
+      const baseOffset = isSmall ? 105 : 138;
       const stepOffset = isSmall ? 34 : 44;
+      const centerShiftX = isSmall ? -26 : -34; // 반쯤 나온 LP 폭만큼 시각적 중심 보정
       const nearestIdx = Math.max(0, Math.min(items.length - 1, Math.round(pos)));
 
       items.forEach((el, idx) => {
@@ -2946,7 +3063,7 @@ ${numberedInput}
           const clamped = Math.min(abs, 1);
           const extra = Math.max(0, abs - 1);
 
-          const x = sign * (clamped * baseOffset + extra * stepOffset);
+          const x = centerShiftX * (1 - clamped) + sign * (clamped * baseOffset + extra * stepOffset);
           const z = 72 * (1 - clamped) + (-35 - extra * 22) * clamped;
           const rotY = -sign * 54 * clamped;
           const scale = 1.06 * (1 - clamped) + 0.88 * clamped;
@@ -2983,7 +3100,6 @@ ${numberedInput}
           cfAnimFrame = null;
           return;
         }
-        // 부드러운 감속 곡선 (여러 장을 빠르게 지나가다 자석처럼 안착)
         cfCurrentPos += delta * 0.16;
         renderCoverFlowPositions(cfCurrentPos);
         cfAnimFrame = requestAnimationFrame(tick);
@@ -3091,7 +3207,6 @@ ${numberedInput}
 
         const maxIdx = getMaxIndex();
         let nextPos = startPos - dx / getDragScale();
-        // 양 끝에서는 고무줄처럼 부드럽게 저항감 부여
         if (nextPos < 0) nextPos *= 0.35;
         else if (nextPos > maxIdx) nextPos = maxIdx + (nextPos - maxIdx) * 0.35;
 
@@ -3103,7 +3218,6 @@ ${numberedInput}
         if (!cfIsDragging) return;
         cfIsDragging = false;
 
-        // 드래그 거리가 짧은 경우: 해당 커버 탭/클릭으로 처리
         if (movedDistance < 10) {
           if (clickedItemIdx >= 0) {
             animateToCoverFlowIndex(clickedItemIdx);
@@ -3113,7 +3227,6 @@ ${numberedInput}
           return;
         }
 
-        // 최근 90ms 이동 속도(px/ms) 계산 → 속도에 비례해 관성 스와이프 거리 산출
         let velocityPxPerMs = 0;
         if (moveSamples.length >= 2) {
           const first = moveSamples[0];
@@ -3123,13 +3236,11 @@ ${numberedInput}
         }
 
         const velocityItems = -velocityPxPerMs * (1000 / getDragScale());
-        // 속도가 빠르면 여러 장 관성 통과, 느리면 현재 위치 기준 가장 가까운 칸으로 안착
         const momentumThrow = Math.sign(velocityItems) * Math.pow(Math.abs(velocityItems), 1.15) * 0.36;
         const projected = cfCurrentPos + momentumThrow;
         animateToCoverFlowIndex(Math.round(projected));
       };
 
-      // 터치 이벤트 (아이폰/모바일)
       stage.addEventListener('touchstart', (e) => {
         if (e.touches.length === 1) {
           onDragStart(e.touches[0].clientX, e.target);
@@ -3145,7 +3256,6 @@ ${numberedInput}
       stage.addEventListener('touchend', onDragEnd, { passive: true });
       stage.addEventListener('touchcancel', onDragEnd, { passive: true });
 
-      // 마우스 드래그 이벤트 (PC)
       stage.addEventListener('mousedown', (e) => {
         e.preventDefault();
         onDragStart(e.clientX, e.target);
@@ -3157,7 +3267,6 @@ ${numberedInput}
         if (cfIsDragging) onDragEnd();
       });
 
-      // 트랙패드 / 마우스 휠 연속 스크롤
       stage.addEventListener('wheel', (e) => {
         const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         if (Math.abs(delta) < 6) return;
@@ -3184,7 +3293,7 @@ ${numberedInput}
         return;
       }
 
-      // 1) 아이팟 커버플로우 (60fps 관성 3D 주크박스)
+      // 1) 아이팟 커버플로우 (60fps 관성 3D 주크박스 + 반쯤 나오는 LP & 네온 글로우)
       if (viewMode === 'coverflow') {
         if (coverFlowIndex >= filtered.length) coverFlowIndex = filtered.length - 1;
         if (coverFlowIndex < 0) coverFlowIndex = 0;
@@ -3198,6 +3307,7 @@ ${numberedInput}
             <div id="cfStage" class="cf-stage">
               ${filtered.map((album, idx) => `
                 <div class="cf-item" data-idx="${idx}" title="${escapeHtml(album.artist)} - ${escapeHtml(album.title)}">
+                  <div class="vinyl-disc"></div>
                   <img src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)}" onerror="this.src='${FALLBACK_COVER}'" />
                 </div>
               `).join('')}
@@ -3244,9 +3354,12 @@ ${numberedInput}
         const sidesHtml = buildSidesHtml(album);
 
         return `
-          <div class="album-card">
+          <div id="card-${escapeHtml(album.id)}" class="album-card">
             <div class="album-main" onclick="toggleTracks('${escapeHtml(album.id)}')" title="클릭해서 수록곡 열기/닫기">
-              <img class="album-cover" src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)} 자켓" onerror="this.src='${FALLBACK_COVER}'" />
+              <div class="list-cover-wrap">
+                <div class="vinyl-disc"></div>
+                <img class="album-cover" src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)} 자켓" onerror="this.src='${FALLBACK_COVER}'" />
+              </div>
               <div class="album-info">
                 <div class="album-title-row">
                   <span class="badge-media">${escapeHtml(album.media || 'LP')}</span>
