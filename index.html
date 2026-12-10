@@ -297,11 +297,15 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
+      transition: border-color 0.15s;
     }
+    .album-card:hover { border-color: #3f3f46; }
     .album-main {
       display: flex;
       gap: 16px;
       align-items: flex-start;
+      cursor: pointer;
+      user-select: none;
     }
     .album-cover {
       width: 108px;
@@ -365,22 +369,9 @@
       font-size: 13px;
       color: #f87171;
       font-weight: 600;
-      margin-bottom: 8px;
+      margin-bottom: 2px;
       word-break: keep-all;
     }
-    .track-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 0;
-      cursor: pointer;
-    }
-    .track-toggle:hover { color: #fff; }
     .album-side-actions {
       display: flex;
       flex-direction: column;
@@ -773,7 +764,7 @@
     </div>
   </div>
 
-  <!-- 공식 DB 후보 선택 모달 (iTunes + Discogs 전환 지원) -->
+  <!-- 공식 DB 후보 선택 모달 -->
   <div id="pickerModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
@@ -793,7 +784,6 @@
   </div>
 
   <script>
-    // 최신 Gemini 모델 (gemini-2.5-flash 종료 대응)
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const GENRES = ['JAZZ', 'POP', 'K-POP', 'ROCK', 'CLASSICAL', 'OST', 'INDIE', '기타'];
     const FALLBACK_COVER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -985,7 +975,7 @@
       pushToSheet();
     }
 
-    // === Gemini API 호출 (gemini-3.5-flash-lite + 타임아웃/재시도) ===
+    // === Gemini API 호출 ===
     async function callGeminiJson(parts, timeoutMs = 20000) {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) throw new Error('Gemini API 키가 설정되지 않았습니다.');
@@ -1013,7 +1003,7 @@
               const msg = data.error.message || 'Gemini API 오류';
               if (/no longer available|not found|404/i.test(msg)) {
                 lastErr = new Error(msg);
-                break; // 다음 모델로 즉시 전환
+                break;
               }
               if (/high demand|overloaded|quota|429|503/i.test(msg)) {
                 lastErr = new Error(msg);
@@ -1132,7 +1122,7 @@ reviewSummary에는 위 평론가 평가와 음악적/녹음적 특징을 요약
           { inline_data: { mime_type: 'image/jpeg', data: base64Data.split(',')[1] } }
         ]);
 
-        setStatus('💿 iTunes / Discogs 공식 DB에서 자켓·수록곡을 가져오는 중...');
+        setStatus('💿 iTunes / Discogs 공식 DB에서 자켓·수록곡·미리듣기를 가져오는 중...');
         const official = await fetchOfficialAlbumData(
           parsed.title,
           parsed.artist,
@@ -1246,6 +1236,82 @@ ${listText}
       }
     }
 
+    // === Discogs 수록곡에 iTunes 30초 미리듣기 자동 매칭 ===
+    async function attachItunesPreviewsToTracks(artist, title, tracks) {
+      if (!Array.isArray(tracks) || tracks.length === 0) return tracks;
+
+      const norm = (s) => String(s || '')
+        .replace(/^\d+\.\s*/, '')
+        .replace(/\([^)]*\)/g, '')
+        .replace(/\[[^\]]*\]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9가-힣]/g, '');
+
+      const queries = Array.from(new Set([
+        `${artist} ${title}`.trim(),
+        String(artist || '').trim()
+      ].filter(Boolean)));
+
+      const songPool = [];
+      for (const store of ['&country=KR', '&country=US']) {
+        for (const q of queries) {
+          const res = await fetchJsonp(
+            `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song${store}&limit=50`
+          ).catch(() => ({ results: [] }));
+          for (const item of (res.results || [])) {
+            if (item.wrapperType === 'track' && item.trackName) {
+              songPool.push(item);
+            }
+          }
+        }
+        if (songPool.length > 0) break;
+      }
+
+      if (songPool.length === 0) return tracks;
+
+      tracks.forEach(group => {
+        (group.songs || []).forEach((song, idx) => {
+          const rawTitle = typeof song === 'string' ? song : (song.title || '');
+          const targetNorm = norm(rawTitle);
+          if (!targetNorm) return;
+
+          const matched = songPool.find(item => {
+            const candNorm = norm(item.trackName);
+            return candNorm === targetNorm ||
+              (targetNorm.length >= 3 && candNorm.includes(targetNorm)) ||
+              (candNorm.length >= 3 && targetNorm.includes(candNorm));
+          });
+
+          if (matched) {
+            if (typeof song === 'object' && song !== null) {
+              if (!song.previewUrl && matched.previewUrl) song.previewUrl = matched.previewUrl;
+              if (!song.appleMusicUrl && matched.trackViewUrl) song.appleMusicUrl = matched.trackViewUrl;
+            } else {
+              group.songs[idx] = {
+                title: rawTitle,
+                previewUrl: matched.previewUrl || '',
+                appleMusicUrl: matched.trackViewUrl || ''
+              };
+            }
+          }
+        });
+      });
+
+      return tracks;
+    }
+
+    async function fillPreviewsNow(id) {
+      const album = albums.find(a => String(a.id) === String(id));
+      if (!album || !album.tracks || album.tracks.length === 0) return;
+
+      const contentEl = document.getElementById(`tracks-content-${album.id}`);
+      if (contentEl) contentEl.innerHTML = `<div class="tracklist-empty">🎧 애플뮤직 DB에서 30초 미리듣기를 연결하는 중...</div>`;
+
+      await attachItunesPreviewsToTracks(album.artist, album.title, album.tracks);
+      saveAndRender();
+      document.getElementById(`tracks-${album.id}`)?.classList.add('open');
+    }
+
     // === Discogs API 검색 및 수록곡 파싱 ===
     async function searchDiscogsReleases(query, token) {
       const url = `https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
@@ -1264,7 +1330,6 @@ ${listText}
       const tracksOnly = (rawTracklist || []).filter(t => t && t.type_ !== 'heading' && t.title);
       if (tracksOnly.length === 0) return [];
 
-      // LP/TAPE이고 A1, B1, C1, D1 식의 포지션 표기가 있으면 실제 LP 면 그대로 그룹화
       const hasAlphaPos = tracksOnly.some(t => /^[A-Z]\d*/i.test(String(t.position || '').trim()));
       if ((media === 'LP' || media === 'TAPE') && hasAlphaPos) {
         const sideMap = new Map();
@@ -1283,7 +1348,6 @@ ${listText}
         return Array.from(sideMap.entries()).map(([side, songs]) => ({ side, songs }));
       }
 
-      // 포지션 문자가 없는 경우 포맷에 맞춰 균등 분할
       if (media === 'LP' || media === 'TAPE') {
         if (tracksOnly.length >= 14) {
           const chunk = Math.ceil(tracksOnly.length / 4);
@@ -1588,7 +1652,7 @@ ${numberedInput}
       return [];
     }
 
-    // iTunes 우선 조회 -> 실패 시 Discogs 토큰이 있으면 자동 보조 조회
+    // iTunes 우선 조회 -> 실패 시 Discogs 자동 보조 조회 + 미리듣기 연결
     async function fetchOfficialAlbumData(title, artist, media, year, mustListen, genre, altTitle = '', altArtist = '') {
       let cover = null;
       let tracks = null;
@@ -1615,33 +1679,39 @@ ${numberedInput}
             tracks = localized.tracks;
           }
         }
-      } catch (e) {
-        // iTunes 실패 시 아래 Discogs 보조 검색으로 이어감
-      }
+      } catch (e) {}
 
-      // iTunes에서 수록곡을 못 찾았을 때 Discogs 토큰이 있으면 자동 보조 검색
       const discogsToken = localStorage.getItem('discogs_token');
       if ((!tracks || tracks.length === 0) && discogsToken) {
         try {
-          const dQuery = `${altArtist || artist} ${altTitle || title}`.trim();
-          const dResults = await searchDiscogsReleases(dQuery, discogsToken);
+          const dQueries = Array.from(new Set([
+            `${altArtist || artist} ${altTitle || title}`.trim(),
+            `${title}`.trim(),
+            altTitle ? `${altTitle}`.trim() : ''
+          ].filter(Boolean)));
+
+          let dResults = [];
+          for (const dq of dQueries) {
+            dResults = await searchDiscogsReleases(dq, discogsToken);
+            if (dResults.length > 0) break;
+          }
+
           if (dResults.length > 0) {
             const detail = await fetchDiscogsReleaseDetails(dResults[0].id, media, discogsToken);
             if (detail.tracks && detail.tracks.length > 0) {
               const localized = await localizeTracksToKorean(title, artist, mustListen, genre, detail.tracks, false);
+              await attachItunesPreviewsToTracks(artist, title, localized.tracks);
               tracks = localized.tracks;
             }
             if (!cover && detail.cover) cover = detail.cover;
           }
-        } catch (e) {
-          // 보조 검색 오류 무시
-        }
+        } catch (e) {}
       }
 
       return { cover, tracks };
     }
 
-    // === 후보 선택 모달 (iTunes / Discogs 전환) ===
+    // === 후보 선택 모달 ===
     function openPickerModal(id) {
       const album = albums.find(a => String(a.id) === String(id));
       if (!album) return;
@@ -1712,7 +1782,6 @@ ${numberedInput}
         return;
       }
 
-      // iTunes DB 검색
       listEl.innerHTML = `<div class="picker-status">⏳ iTunes 공식 DB에서 한·영 통합 검색 중...</div>`;
       try {
         const album = albums.find(a => String(a.id) === String(pickerTargetAlbumId));
@@ -1755,7 +1824,7 @@ ${numberedInput}
       if (!album || !chosen) return;
 
       const listEl = document.getElementById('pickerList');
-      listEl.innerHTML = `<div class="picker-status">💿 선택한 앨범의 수록곡을 불러오는 중...</div>`;
+      listEl.innerHTML = `<div class="picker-status">💿 수록곡과 30초 미리듣기를 불러오는 중...</div>`;
 
       try {
         const hasCustomPhoto = typeof album.image === 'string' && album.image.startsWith('data:image/jpeg');
@@ -1765,6 +1834,7 @@ ${numberedInput}
           const detail = await fetchDiscogsReleaseDetails(chosen.id, album.media, token);
           if (detail.tracks && detail.tracks.length > 0) {
             const localized = await localizeTracksToKorean(album.title, album.artist, album.mustListen, album.genre, detail.tracks, false);
+            await attachItunesPreviewsToTracks(album.artist, album.title, localized.tracks);
             album.tracks = localized.tracks;
           }
           const newCover = detail.cover || chosen.cover_image;
@@ -2043,7 +2113,7 @@ ${numberedInput}
 
         const mustHtml = matchedMust.length > 0
           ? `🔥 꼭 들어봐야 할 곡: ${escapeHtml(matchedMust.join(', '))}`
-          : `🔥 꼭 들어봐야 할 곡: 아래 수록곡에서 🔥 버튼을 눌러 지정해 보세요`;
+          : `🔥 꼭 들어봐야 할 곡: 수록곡에서 🔥 버튼을 눌러 지정해 보세요`;
 
         const sidesHtml = (album.tracks && album.tracks.length > 0)
           ? `<div class="sides-grid">${album.tracks.map((group, sIdx) => `
@@ -2079,7 +2149,7 @@ ${numberedInput}
 
         return `
           <div class="album-card">
-            <div class="album-main">
+            <div class="album-main" onclick="toggleTracks('${escapeHtml(album.id)}')" title="클릭해서 수록곡 열기/닫기">
               <img class="album-cover" src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)} 자켓" onerror="this.src='${FALLBACK_COVER}'" />
               <div class="album-info">
                 <div class="album-title-row">
@@ -2091,9 +2161,8 @@ ${numberedInput}
                 <div class="album-rating">${stars} (${rating}/5)</div>
                 ${album.reviewSummary ? `<div class="album-review">💬 ${escapeHtml(album.reviewSummary)}</div>` : ''}
                 <div class="album-must">${mustHtml}</div>
-                <button class="track-toggle" onclick="toggleTracks('${escapeHtml(album.id)}')">▾ 클릭해서 수록곡·미리듣기 보기</button>
               </div>
-              <div class="album-side-actions">
+              <div class="album-side-actions" onclick="event.stopPropagation()">
                 <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">수정</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteAlbum('${escapeHtml(album.id)}')">삭제</button>
               </div>
@@ -2103,6 +2172,7 @@ ${numberedInput}
               <div class="tracks-header">
                 <span class="tracks-header-title">💿 수록곡 (🔥 추천곡 / ▶ 미리듣기 / 🎵 애플뮤직)</span>
                 <div class="tracks-header-btns">
+                  <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">🎧 미리듣기 연결</button>
                   <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">🇰🇷 한글 변환</button>
                   <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">✏️ 직접 수정</button>
                   <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">🔄 공식 DB로 다시 불러오기</button>
