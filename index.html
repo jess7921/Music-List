@@ -89,20 +89,29 @@
     }
     .container { max-width: 960px; margin: 0 auto; }
 
-    /* 상단 헤더 */
+    /* 상단 헤더 & 세련된 형광 네온 타이틀 */
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 11px;
     }
     .header h1 {
       margin: 0;
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: -0.4px;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .neon-title-text {
+      background: linear-gradient(95deg, #00f5d4 0%, #38bdf8 52%, #a3e635 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 10px rgba(0, 245, 212, 0.34));
     }
     .header-actions {
       display: flex;
@@ -526,7 +535,7 @@
       text-overflow: ellipsis;
     }
 
-    /* 3. 아이팟 커버플로우 (3D 주크박스) 뷰 */
+    /* 3. 아이팟 커버플로우 (60fps 물리 관성 3D 주크박스) */
     .cf-wrapper {
       background: radial-gradient(ellipse at center, #222228 0%, #121215 74%);
       border: 1px solid #27272a;
@@ -539,12 +548,14 @@
       position: relative;
       height: 232px;
       perspective: 1050px;
+      transform-style: preserve-3d;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       touch-action: pan-y;
       user-select: none;
+      -webkit-user-select: none;
       cursor: grab;
     }
     .cf-stage:active { cursor: grabbing; }
@@ -553,7 +564,6 @@
       width: 170px;
       height: 170px;
       border-radius: 10px;
-      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
       -webkit-box-reflect: below 5px linear-gradient(transparent 64%, rgba(0, 0, 0, 0.35));
       will-change: transform, opacity;
     }
@@ -564,11 +574,13 @@
       border-radius: 10px;
       display: block;
       pointer-events: none;
+      -webkit-user-drag: none;
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .cf-item.is-center img {
-      border-color: rgba(245, 158, 11, 0.55);
+      border-color: rgba(0, 245, 212, 0.55);
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
     }
     .cf-controls {
@@ -597,7 +609,7 @@
     .cf-nav-btn:hover { background: #3f3f46; }
     .cf-slider {
       flex: 1;
-      accent-color: var(--amber);
+      accent-color: #00f5d4;
       cursor: pointer;
     }
     .cf-counter {
@@ -853,7 +865,7 @@
 
     @media (max-width: 600px) {
       body { padding: 10px 12px 50px; }
-      .header h1 { font-size: 17px; }
+      .header h1 { font-size: 20px; }
       .hide-mobile { display: none; }
       .album-cover { width: 82px; height: 82px; }
       .album-title { font-size: 15px; }
@@ -868,7 +880,7 @@
   <div class="container">
     <!-- 상단 헤더 -->
     <div class="header">
-      <h1>🎵 내 음반 컬렉션</h1>
+      <h1><span>🎵</span><span class="neon-title-text">내 음반 컬렉션</span></h1>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge">로컬 저장</span>
         <button class="btn" onclick="pullFromSheet(true)" title="구글 시트에서 다시 불러오기">🔄</button>
@@ -945,7 +957,7 @@
         <button class="view-btn" data-view-mode="grid" onclick="setViewMode('grid')">🖼️ 커버</button>
         <button class="view-btn" data-view-mode="list" onclick="setViewMode('list')">📋 리스트</button>
       </div>
-      <div id="statsText" class="stats-text">총 0종 (합계 0장)</div>
+      <div id="statsText" class="stats-text">총 0종 (0장)</div>
     </div>
 
     <!-- 포맷 & 장르 가로 1줄 필터 -->
@@ -1120,6 +1132,14 @@
     let filterGenre = 'ALL';
     let viewMode = 'coverflow'; // 'coverflow' | 'grid' | 'list'
     let coverFlowIndex = 0;
+
+    // 60fps 물리 관성 커버플로우 상태 변수
+    let cfCurrentPos = 0;
+    let cfTargetPos = 0;
+    let cfAnimFrame = null;
+    let cfIsDragging = false;
+    let cfRenderedCaptionIdx = -1;
+
     let detailModalAlbumId = null;
     let editingAlbumId = null;
     let trackEditingAlbumId = null;
@@ -1129,7 +1149,6 @@
     let pickerStoreParams = '&country=KR';
     let currentAudio = null;
     let currentPlayBtn = null;
-    let cfWheelLock = 0;
 
     const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     const hasKorean = (str) => /[가-힣]/.test(str || '');
@@ -1291,7 +1310,7 @@
     });
 
     window.addEventListener('resize', () => {
-      if (viewMode === 'coverflow') updateCoverFlowTransforms();
+      if (viewMode === 'coverflow') renderCoverFlowPositions(cfCurrentPos);
     });
 
     function toggleSettings() {
@@ -1616,6 +1635,8 @@
 
         albums.unshift(newAlbum);
         coverFlowIndex = 0;
+        cfCurrentPos = 0;
+        cfTargetPos = 0;
         saveAndRender();
         document.getElementById(`tracks-${newAlbum.id}`)?.classList.add('open');
 
@@ -2804,6 +2825,8 @@ ${numberedInput}
     function setMediaFilter(media) {
       filterMedia = media;
       coverFlowIndex = 0;
+      cfCurrentPos = 0;
+      cfTargetPos = 0;
       document.querySelectorAll('[data-filter-media]').forEach(btn => {
         btn.classList.toggle('active-media', btn.dataset.filterMedia === media);
       });
@@ -2813,6 +2836,8 @@ ${numberedInput}
     function setGenreFilter(genre) {
       filterGenre = genre;
       coverFlowIndex = 0;
+      cfCurrentPos = 0;
+      cfTargetPos = 0;
       document.querySelectorAll('[data-filter-genre]').forEach(btn => {
         btn.classList.toggle('active-genre', btn.dataset.filterGenre === genre);
       });
@@ -2896,64 +2921,95 @@ ${numberedInput}
       `).join('')}</div>`;
     }
 
-    // === 커버플로우 제어 함수 ===
-    function setCoverFlowIndex(idx) {
-      const filtered = getFilteredAlbums();
-      if (filtered.length === 0) return;
-      coverFlowIndex = Math.max(0, Math.min(filtered.length - 1, Number(idx) || 0));
-      updateCoverFlowTransforms();
-      renderCoverFlowCaptionAndTracks(filtered[coverFlowIndex], filtered.length);
-    }
-
-    function stepCoverFlow(delta) {
-      setCoverFlowIndex(coverFlowIndex + delta);
-    }
-
-    function updateCoverFlowTransforms() {
+    // === 60fps 연속 보간 & 관성 커버플로우 물리 엔진 ===
+    function renderCoverFlowPositions(pos) {
       const items = document.querySelectorAll('.cf-item');
+      if (!items.length) return;
+
       const isSmall = window.innerWidth <= 600;
-      const baseOffset = isSmall ? 88 : 115;
+      const baseOffset = isSmall ? 88 : 116;
       const stepOffset = isSmall ? 34 : 44;
+      const nearestIdx = Math.max(0, Math.min(items.length - 1, Math.round(pos)));
 
       items.forEach((el, idx) => {
-        const diff = idx - coverFlowIndex;
+        const diff = idx - pos;
         const abs = Math.abs(diff);
-        el.classList.toggle('is-center', diff === 0);
+        el.classList.toggle('is-center', idx === nearestIdx && abs < 0.35);
 
-        if (abs > 4) {
+        if (abs > 4.6) {
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
-          el.style.transform = `translateX(${diff * 110}px) translateZ(-200px) scale(0.6)`;
+          el.style.transform = `translate3d(${diff * 110}px, 0, -220px) scale(0.6)`;
           el.style.zIndex = '1';
-        } else if (diff === 0) {
-          el.style.opacity = '1';
-          el.style.pointerEvents = 'auto';
-          el.style.transform = 'translateX(0px) translateZ(70px) rotateY(0deg) scale(1.05)';
-          el.style.zIndex = '30';
-        } else if (diff < 0) {
-          const x = -(baseOffset + (abs - 1) * stepOffset);
-          const z = -35 - abs * 22;
-          el.style.opacity = String(Math.max(0.28, 1 - abs * 0.17));
-          el.style.pointerEvents = 'auto';
-          el.style.transform = `translateX(${x}px) translateZ(${z}px) rotateY(52deg) scale(0.88)`;
-          el.style.zIndex = String(20 - abs);
         } else {
-          const x = baseOffset + (abs - 1) * stepOffset;
-          const z = -35 - abs * 22;
-          el.style.opacity = String(Math.max(0.28, 1 - abs * 0.17));
+          const sign = diff < 0 ? -1 : 1;
+          const clamped = Math.min(abs, 1);
+          const extra = Math.max(0, abs - 1);
+
+          const x = sign * (clamped * baseOffset + extra * stepOffset);
+          const z = 72 * (1 - clamped) + (-35 - extra * 22) * clamped;
+          const rotY = -sign * 54 * clamped;
+          const scale = 1.06 * (1 - clamped) + 0.88 * clamped;
+          const opacity = Math.max(0.26, 1 - abs * 0.16);
+
+          el.style.opacity = opacity.toFixed(3);
           el.style.pointerEvents = 'auto';
-          el.style.transform = `translateX(${x}px) translateZ(${z}px) rotateY(-52deg) scale(0.88)`;
-          el.style.zIndex = String(20 - abs);
+          el.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          el.style.zIndex = String(Math.round(50 - abs * 8));
         }
       });
 
       const slider = document.getElementById('cfSlider');
-      if (slider) slider.value = String(coverFlowIndex);
+      if (slider && document.activeElement !== slider) {
+        slider.value = String(nearestIdx);
+      }
       const counter = document.getElementById('cfCounter');
-      if (counter) counter.innerText = `${coverFlowIndex + 1} / ${items.length}`;
+      if (counter) {
+        counter.innerText = `${nearestIdx + 1} / ${items.length}`;
+      }
     }
 
-    function renderCoverFlowCaptionAndTracks(album, totalCount) {
+    function startCoverFlowSpringLoop() {
+      if (cfAnimFrame) cancelAnimationFrame(cfAnimFrame);
+      const tick = () => {
+        if (cfIsDragging || viewMode !== 'coverflow') {
+          cfAnimFrame = null;
+          return;
+        }
+        const delta = cfTargetPos - cfCurrentPos;
+        if (Math.abs(delta) < 0.002) {
+          cfCurrentPos = cfTargetPos;
+          renderCoverFlowPositions(cfCurrentPos);
+          cfAnimFrame = null;
+          return;
+        }
+        // 부드러운 감속 곡선 (여러 장을 빠르게 지나가다 자석처럼 안착)
+        cfCurrentPos += delta * 0.16;
+        renderCoverFlowPositions(cfCurrentPos);
+        cfAnimFrame = requestAnimationFrame(tick);
+      };
+      cfAnimFrame = requestAnimationFrame(tick);
+    }
+
+    function animateToCoverFlowIndex(idx) {
+      const filtered = getFilteredAlbums();
+      if (filtered.length === 0) return;
+      const clampedIdx = Math.max(0, Math.min(filtered.length - 1, Math.round(Number(idx) || 0)));
+      coverFlowIndex = clampedIdx;
+      cfTargetPos = clampedIdx;
+
+      if (cfRenderedCaptionIdx !== clampedIdx) {
+        cfRenderedCaptionIdx = clampedIdx;
+        renderCoverFlowCaptionAndTracks(filtered[clampedIdx]);
+      }
+      startCoverFlowSpringLoop();
+    }
+
+    function stepCoverFlow(delta) {
+      animateToCoverFlowIndex(cfTargetPos + delta);
+    }
+
+    function renderCoverFlowCaptionAndTracks(album) {
       const capEl = document.getElementById('cfCaption');
       const tracksEl = document.getElementById('cfTracksWrap');
       if (!album || !capEl || !tracksEl) return;
@@ -2998,41 +3054,119 @@ ${numberedInput}
       const stage = document.getElementById('cfStage');
       if (!stage) return;
 
-      let startX = null;
+      let pointerStartX = 0;
+      let startPos = 0;
+      let movedDistance = 0;
+      let moveSamples = [];
+      let clickedItemIdx = -1;
+
+      const getMaxIndex = () => Math.max(0, getFilteredAlbums().length - 1);
+      const getDragScale = () => (window.innerWidth <= 600 ? 105 : 135);
+
+      const onDragStart = (clientX, targetEl) => {
+        if (cfAnimFrame) {
+          cancelAnimationFrame(cfAnimFrame);
+          cfAnimFrame = null;
+        }
+        cfIsDragging = true;
+        pointerStartX = clientX;
+        startPos = cfCurrentPos;
+        movedDistance = 0;
+        moveSamples = [{ x: clientX, t: performance.now() }];
+
+        const itemEl = targetEl?.closest?.('.cf-item');
+        clickedItemIdx = itemEl ? Number(itemEl.dataset.idx) : -1;
+      };
+
+      const onDragMove = (clientX) => {
+        if (!cfIsDragging) return;
+        const dx = clientX - pointerStartX;
+        movedDistance = Math.max(movedDistance, Math.abs(dx));
+
+        const now = performance.now();
+        moveSamples.push({ x: clientX, t: now });
+        while (moveSamples.length > 2 && now - moveSamples[0].t > 90) {
+          moveSamples.shift();
+        }
+
+        const maxIdx = getMaxIndex();
+        let nextPos = startPos - dx / getDragScale();
+        // 양 끝에서는 고무줄처럼 부드럽게 저항감 부여
+        if (nextPos < 0) nextPos *= 0.35;
+        else if (nextPos > maxIdx) nextPos = maxIdx + (nextPos - maxIdx) * 0.35;
+
+        cfCurrentPos = nextPos;
+        renderCoverFlowPositions(cfCurrentPos);
+      };
+
+      const onDragEnd = () => {
+        if (!cfIsDragging) return;
+        cfIsDragging = false;
+
+        // 드래그 거리가 짧은 경우: 해당 커버 탭/클릭으로 처리
+        if (movedDistance < 10) {
+          if (clickedItemIdx >= 0) {
+            animateToCoverFlowIndex(clickedItemIdx);
+          } else {
+            animateToCoverFlowIndex(Math.round(cfCurrentPos));
+          }
+          return;
+        }
+
+        // 최근 90ms 이동 속도(px/ms) 계산 → 속도에 비례해 관성 스와이프 거리 산출
+        let velocityPxPerMs = 0;
+        if (moveSamples.length >= 2) {
+          const first = moveSamples[0];
+          const last = moveSamples[moveSamples.length - 1];
+          const dt = Math.max(12, last.t - first.t);
+          velocityPxPerMs = (last.x - first.x) / dt;
+        }
+
+        const velocityItems = -velocityPxPerMs * (1000 / getDragScale());
+        // 속도가 빠르면 여러 장 관성 통과, 느리면 현재 위치 기준 가장 가까운 칸으로 안착
+        const momentumThrow = Math.sign(velocityItems) * Math.pow(Math.abs(velocityItems), 1.15) * 0.36;
+        const projected = cfCurrentPos + momentumThrow;
+        animateToCoverFlowIndex(Math.round(projected));
+      };
+
+      // 터치 이벤트 (아이폰/모바일)
       stage.addEventListener('touchstart', (e) => {
-        startX = e.touches[0].clientX;
-      }, { passive: true });
-
-      stage.addEventListener('touchend', (e) => {
-        if (startX === null) return;
-        const dx = e.changedTouches[0].clientX - startX;
-        startX = null;
-        if (Math.abs(dx) > 32) {
-          stepCoverFlow(dx < 0 ? 1 : -1);
+        if (e.touches.length === 1) {
+          onDragStart(e.touches[0].clientX, e.target);
         }
       }, { passive: true });
 
-      let mouseStartX = null;
+      stage.addEventListener('touchmove', (e) => {
+        if (cfIsDragging && e.touches.length === 1) {
+          onDragMove(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchend', onDragEnd, { passive: true });
+      stage.addEventListener('touchcancel', onDragEnd, { passive: true });
+
+      // 마우스 드래그 이벤트 (PC)
       stage.addEventListener('mousedown', (e) => {
-        mouseStartX = e.clientX;
+        e.preventDefault();
+        onDragStart(e.clientX, e.target);
       });
-      stage.addEventListener('mouseup', (e) => {
-        if (mouseStartX === null) return;
-        const dx = e.clientX - mouseStartX;
-        mouseStartX = null;
-        if (Math.abs(dx) > 35) {
-          stepCoverFlow(dx < 0 ? 1 : -1);
-        }
+      window.addEventListener('mousemove', (e) => {
+        if (cfIsDragging) onDragMove(e.clientX);
+      });
+      window.addEventListener('mouseup', () => {
+        if (cfIsDragging) onDragEnd();
       });
 
+      // 트랙패드 / 마우스 휠 연속 스크롤
       stage.addEventListener('wheel', (e) => {
         const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        if (Math.abs(delta) < 12) return;
+        if (Math.abs(delta) < 6) return;
         e.preventDefault();
-        const now = Date.now();
-        if (now - cfWheelLock < 140) return;
-        cfWheelLock = now;
-        stepCoverFlow(delta > 0 ? 1 : -1);
+
+        const maxIdx = getMaxIndex();
+        const step = Math.sign(delta) * Math.min(2.5, Math.max(0.35, Math.abs(delta) / 90));
+        const nextTarget = Math.max(0, Math.min(maxIdx, cfTargetPos + step));
+        animateToCoverFlowIndex(Math.round(nextTarget));
       }, { passive: false });
     }
 
@@ -3050,24 +3184,27 @@ ${numberedInput}
         return;
       }
 
-      // 1) 아이팟 커버플로우 (3D 주크박스)
+      // 1) 아이팟 커버플로우 (60fps 관성 3D 주크박스)
       if (viewMode === 'coverflow') {
         if (coverFlowIndex >= filtered.length) coverFlowIndex = filtered.length - 1;
         if (coverFlowIndex < 0) coverFlowIndex = 0;
+        cfCurrentPos = coverFlowIndex;
+        cfTargetPos = coverFlowIndex;
+        cfRenderedCaptionIdx = coverFlowIndex;
 
         listEl.className = 'album-list';
         listEl.innerHTML = `
           <div class="cf-wrapper">
             <div id="cfStage" class="cf-stage">
               ${filtered.map((album, idx) => `
-                <div class="cf-item" onclick="setCoverFlowIndex(${idx})" title="${escapeHtml(album.artist)} - ${escapeHtml(album.title)}">
+                <div class="cf-item" data-idx="${idx}" title="${escapeHtml(album.artist)} - ${escapeHtml(album.title)}">
                   <img src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)}" onerror="this.src='${FALLBACK_COVER}'" />
                 </div>
               `).join('')}
             </div>
             <div class="cf-controls">
               <button class="cf-nav-btn" onclick="stepCoverFlow(-1)" title="이전 음반">◀</button>
-              <input id="cfSlider" class="cf-slider" type="range" min="0" max="${Math.max(0, filtered.length - 1)}" value="${coverFlowIndex}" oninput="setCoverFlowIndex(this.value)" />
+              <input id="cfSlider" class="cf-slider" type="range" min="0" max="${Math.max(0, filtered.length - 1)}" value="${coverFlowIndex}" oninput="animateToCoverFlowIndex(this.value)" />
               <button class="cf-nav-btn" onclick="stepCoverFlow(1)" title="다음 음반">▶</button>
               <span id="cfCounter" class="cf-counter">${coverFlowIndex + 1} / ${filtered.length}</span>
             </div>
@@ -3076,8 +3213,8 @@ ${numberedInput}
           <div id="cfTracksWrap"></div>
         `;
 
-        updateCoverFlowTransforms();
-        renderCoverFlowCaptionAndTracks(filtered[coverFlowIndex], filtered.length);
+        renderCoverFlowPositions(cfCurrentPos);
+        renderCoverFlowCaptionAndTracks(filtered[coverFlowIndex]);
         bindCoverFlowGestures();
         return;
       }
