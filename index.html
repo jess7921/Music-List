@@ -70,7 +70,6 @@
     :root {
       --bg: #121212;
       --card: #18181b;
-      --card-sub: #202024;
       --border: #27272a;
       --text: #f4f4f5;
       --muted: #a1a1aa;
@@ -145,7 +144,6 @@
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
     .btn-primary:hover { background: #1d4ed8; }
-    .btn-amber { background: var(--amber); border-color: var(--amber); color: #111; }
     .btn-danger { color: #f87171; border-color: rgba(248,113,113,0.3); }
     .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
 
@@ -760,7 +758,7 @@
   </div>
 
   <script>
-    const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
     const GENRES = ['JAZZ', 'POP', 'K-POP', 'ROCK', 'CLASSICAL', 'OST', 'INDIE', '기타'];
     const FALLBACK_COVER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
@@ -944,8 +942,8 @@
       pushToSheet();
     }
 
-    // === Gemini API 호출 (서버 혼잡 시 자동 재시도 + 모델 폴백) ===
-    async function callGeminiJson(parts) {
+    // === Gemini API 호출 (18초 타임아웃 + 자동 재시도 + 모델 폴백) ===
+    async function callGeminiJson(parts, timeoutMs = 18000) {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) throw new Error('Gemini API 키가 설정되지 않았습니다.');
 
@@ -953,16 +951,20 @@
       for (let m = 0; m < GEMINI_MODELS.length; m++) {
         const model = GEMINI_MODELS[m];
         for (let attempt = 0; attempt < 2; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
           try {
-            if (attempt > 0) await sleep(2200);
+            if (attempt > 0) await sleep(1500);
             const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
               body: JSON.stringify({
                 contents: [{ parts }],
                 generationConfig: { responseMimeType: 'application/json' }
               })
             });
+            clearTimeout(timer);
             const data = await res.json();
             if (data.error) {
               const msg = data.error.message || 'Gemini API 오류';
@@ -979,6 +981,11 @@
               .trim();
             return JSON.parse(rawText);
           } catch (err) {
+            clearTimeout(timer);
+            if (err.name === 'AbortError') {
+              lastErr = new Error('AI 서버 응답 시간이 초과되었습니다.');
+              continue;
+            }
             lastErr = err;
             if (!/high demand|overloaded|quota|429|503|Failed to fetch/i.test(err.message)) {
               break;
@@ -1118,7 +1125,7 @@ reviewSummary에는 위 평론가 평가와 음악적/녹음적 특징을 요약
       }
     }
 
-    // === 기존 앨범 평론 일괄채점 ===
+    // === 기존 앨범 평론 일괄채점 (묶음 처리로 Rate Limit 방지) ===
     async function reRateAllAlbums() {
       if (!localStorage.getItem('gemini_api_key')) {
         document.getElementById('apiCard')?.classList.remove('hidden');
@@ -1135,17 +1142,22 @@ reviewSummary에는 위 평론가 평가와 음악적/녹음적 특징을 요약
       const originText = btn ? btn.innerText : '';
       if (btn) btn.disabled = true;
 
+      const BATCH_SIZE = 15;
       try {
-        for (let i = 0; i < albums.length; i++) {
-          const a = albums[i];
-          if (btn) btn.innerText = `⏳ 채점 중 (${i + 1}/${albums.length})...`;
-          if (i > 0) await sleep(600);
+        for (let start = 0; start < albums.length; start += BATCH_SIZE) {
+          const chunk = albums.slice(start, start + BATCH_SIZE);
+          const endIdx = Math.min(start + BATCH_SIZE, albums.length);
+          if (btn) btn.innerText = `⏳ 채점 중 (${start + 1}~${endIdx}/${albums.length}장)...`;
+          if (start > 0) await sleep(800);
 
-          const prompt = `다음 음반에 대해 AllMusic, Penguin Guide to Jazz, Gramophone, Pitchfork, RateYourMusic, 한국대중음악상 등 실제 음악 평론가 및 전문 매체의 객관적 평가를 기준으로 별점(1~5 정수)과 한국어 한 줄 평(45자 이내)을 JSON으로만 답해줘.
-- 앨범명: "${a.title}"
-- 아티스트: "${a.artist}"
-- 발매년도: "${a.year || '미상'}"
-- 장르: "${a.genre || ''}"
+          const listText = chunk.map((a, idx) =>
+            `${idx}. 앨범명: "${a.title}" | 아티스트: "${a.artist}" | 발매년도: "${a.year || '미상'}" | 장르: "${a.genre || ''}"`
+          ).join('\n');
+
+          const prompt = `아래 음반 목록 각각에 대해 AllMusic, Penguin Guide to Jazz, Gramophone, Pitchfork, RateYourMusic, 한국대중음악상 등 실제 음악 평론가 및 전문 매체의 객관적 평가를 기준으로 별점(1~5 정수)과 한국어 한 줄 평(45자 이내)을 JSON으로만 답해줘.
+
+음반 목록:
+${listText}
 
 채점 기준:
 - 5점: 음악사적 명반, 평단 만장일치 걸작
@@ -1154,13 +1166,24 @@ reviewSummary에는 위 평론가 평가와 음악적/녹음적 특징을 요약
 - 2점: 완성도가 떨어지거나 평단 혹평이 많은 음반
 - 1점: 명백한 실패작
 
-출력 JSON 형식:
-{ "rating": 4, "reviewSummary": "한 줄 평론 요약" }`;
+출력 JSON 형식 (반드시 입력 목록의 index 번호와 1:1로 맞춰서 ${chunk.length}개 모두 출력):
+{
+  "results": [
+    { "index": 0, "rating": 4, "reviewSummary": "한 줄 평론 요약" }
+  ]
+}`;
 
-          const parsed = await callGeminiJson([{ text: prompt }]);
-          const numRating = Math.min(5, Math.max(1, Math.round(Number(parsed.rating) || a.rating || 4)));
-          a.rating = numRating;
-          if (parsed.reviewSummary) a.reviewSummary = String(parsed.reviewSummary).trim();
+          const parsed = await callGeminiJson([{ text: prompt }], 22000);
+          const rows = Array.isArray(parsed) ? parsed : (parsed.results || []);
+
+          rows.forEach((row, i) => {
+            const idx = (typeof row.index === 'number' && chunk[row.index]) ? row.index : i;
+            const target = chunk[idx];
+            if (!target) return;
+            const numRating = Math.min(5, Math.max(1, Math.round(Number(row.rating) || target.rating || 4)));
+            target.rating = numRating;
+            if (row.reviewSummary) target.reviewSummary = String(row.reviewSummary).trim();
+          });
         }
 
         saveAndRender();
@@ -1632,7 +1655,6 @@ ${numberedInput}
       const album = albums.find(a => String(a.id) === String(trackEditingAlbumId));
       if (!album) return;
 
-      // 기존 previewUrl / appleMusicUrl 보존용 맵
       const metaMap = new Map();
       (album.tracks || []).forEach(g => {
         (g.songs || []).forEach(s => {
@@ -1784,7 +1806,6 @@ ${numberedInput}
         const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
         const mustList = Array.isArray(album.mustListen) ? album.mustListen : [];
 
-        // 실제 수록곡과 겹치는 추천곡 우선 표시, 수록곡이 비어있으면 AI 추출 추천곡 그대로 표시
         const allTrackNames = [];
         (album.tracks || []).forEach(g => {
           (g.songs || []).forEach(s => {
