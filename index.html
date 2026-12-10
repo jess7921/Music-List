@@ -339,7 +339,7 @@
       user-select: none;
     }
 
-    /* 네비게이션 & 필터 바 (여백 극대화 + 장르 드롭다운) */
+    /* 네비게이션 & 필터 바 (여백 극대화 + 장르/통계 드롭다운) */
     .nav-bar {
       display: flex;
       align-items: center;
@@ -496,15 +496,60 @@
       color: var(--gold);
     }
 
+    /* 우측 보유 수량 통계 드롭다운 */
+    .stats-dropdown {
+      position: relative;
+      margin-left: auto;
+    }
     .stats-text {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      padding: 4px 8px;
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--text-dim);
       letter-spacing: 1px;
       text-transform: uppercase;
       white-space: nowrap;
-      margin-left: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s;
     }
+    .stats-text:hover,
+    .stats-dropdown.open .stats-text {
+      color: var(--gold);
+      border-color: var(--gold-line);
+    }
+    .stats-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 150px;
+      background: #0d0d10;
+      border: 1px solid var(--gold-line);
+      border-radius: 2px;
+      padding: 8px 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.92);
+      z-index: 200;
+    }
+    .stats-dropdown.open .stats-menu { display: block; }
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .stats-row:last-child { border-bottom: none; }
+    .stats-row .val { color: var(--gold); font-weight: 600; }
 
     .status-msg {
       margin-bottom: 16px;
@@ -1230,7 +1275,7 @@
       </div>
     </div>
 
-    <!-- 헤어라인 뷰 & 필터 바 (장르 드롭다운 통합) -->
+    <!-- 헤어라인 뷰 & 필터 바 (장르 드롭다운 + 통계 드롭다운) -->
     <div class="nav-bar">
       <div class="view-switcher">
         <button id="viewBtnCoverflow" class="view-btn active" data-view-mode="coverflow" onclick="setViewMode('coverflow')">Cover Flow</button>
@@ -1262,7 +1307,10 @@
         </div>
       </div>
 
-      <div id="statsText" class="stats-text">ALL — 0</div>
+      <div class="stats-dropdown" id="statsDropdown">
+        <button type="button" id="statsText" class="stats-text" onclick="toggleStatsDropdown(event)">ALL — 0</button>
+        <div class="stats-menu" id="statsMenu"></div>
+      </div>
     </div>
 
     <div id="uploadStatus" class="status-msg hidden"></div>
@@ -1650,9 +1698,10 @@
     const hasKorean = (str) => /[가-힣]/.test(str || '');
     const isIOSDevice = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
-    // 장르 드롭다운 제어
+    // 장르 & 통계 드롭다운 제어
     function toggleGenreDropdown(e) {
       if (e) e.stopPropagation();
+      closeStatsDropdown();
       document.getElementById('genreDropdown')?.classList.toggle('open');
     }
 
@@ -1663,6 +1712,31 @@
     function selectGenreFromDropdown(genre) {
       closeGenreDropdown();
       setGenreFilter(genre);
+    }
+
+    function toggleStatsDropdown(e) {
+      if (e) e.stopPropagation();
+      closeGenreDropdown();
+      document.getElementById('statsDropdown')?.classList.toggle('open');
+    }
+
+    function closeStatsDropdown() {
+      document.getElementById('statsDropdown')?.classList.remove('open');
+    }
+
+    function updateStatsBreakdown() {
+      const menuEl = document.getElementById('statsMenu');
+      if (!menuEl) return;
+      const counts = { LP: 0, CD: 0, TAPE: 0 };
+      albums.forEach(a => {
+        const m = (a.media || 'LP').toUpperCase();
+        if (counts[m] !== undefined) counts[m]++;
+      });
+      menuEl.innerHTML = `
+        <div class="stats-row"><span>LP</span><span class="val">${counts.LP}</span></div>
+        <div class="stats-row"><span>CD</span><span class="val">${counts.CD}</span></div>
+        <div class="stats-row"><span>TAPE</span><span class="val">${counts.TAPE}</span></div>
+      `;
     }
 
     function updateGenreDropdownUI() {
@@ -1681,9 +1755,8 @@
     }
 
     document.addEventListener('click', (e) => {
-      if (!e.target.closest?.('#genreDropdown')) {
-        closeGenreDropdown();
-      }
+      if (!e.target.closest?.('#genreDropdown')) closeGenreDropdown();
+      if (!e.target.closest?.('#statsDropdown')) closeStatsDropdown();
     });
 
     function toggleLanguage() {
@@ -1921,7 +1994,7 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeGenreDropdown();
+      if (e.key === 'Escape') { closeGenreDropdown(); closeStatsDropdown(); }
       if (viewMode !== 'coverflow') return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (document.querySelector('.modal-backdrop.open')) return;
@@ -3845,6 +3918,7 @@ JSON format:
       const filtered = getFilteredAlbums();
 
       document.getElementById('statsText').innerText = getStatsLabel(filtered.length);
+      updateStatsBreakdown();
 
       if (filtered.length === 0) {
         listEl.className = 'album-list';
