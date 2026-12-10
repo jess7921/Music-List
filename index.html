@@ -265,7 +265,7 @@
     .status-msg.error { color: #f87171; }
     .status-msg.success { color: #4ade80; }
 
-    /* 필터 바 */
+    /* 필터 & 뷰 전환 바 */
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
@@ -300,13 +300,43 @@
       color: #fff;
       border-color: var(--blue);
     }
+    .view-bar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .view-switcher {
+      display: inline-flex;
+      background: #18181b;
+      border: 1px solid #323238;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .view-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .view-btn:hover { color: #fff; }
+    .view-btn.active {
+      background: var(--amber);
+      color: #111;
+    }
     .stats-text {
       font-size: 13px;
       color: var(--muted);
       font-weight: 600;
     }
 
-    /* 앨범 카드 */
+    /* 1. 리스트 뷰 카드 */
     .album-list { display: flex; flex-direction: column; gap: 14px; }
     .album-card {
       background: var(--card);
@@ -402,6 +432,192 @@
       flex-direction: column;
       gap: 6px;
       flex-shrink: 0;
+    }
+
+    /* 2. 커버 전용 그리드 뷰 */
+    .cover-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+    .cover-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #18181b;
+      border: 1px solid #2e2e34;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .cover-tile:hover {
+      transform: translateY(-4px) scale(1.015);
+      border-color: var(--amber);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.6);
+    }
+    .cover-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cover-tile-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(18, 18, 18, 0.78);
+      backdrop-filter: blur(4px);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .cover-tile-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 24px 10px 9px;
+      background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 65%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .cover-tile:hover .cover-tile-overlay { opacity: 1; }
+    .cover-tile-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cover-tile-artist {
+      font-size: 11px;
+      color: #d4d4d8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 3. 아이팟 커버플로우 (3D 주크박스) 뷰 */
+    .cf-wrapper {
+      background: radial-gradient(ellipse at center, #222228 0%, #121215 72%);
+      border: 1px solid #27272a;
+      border-radius: 18px;
+      padding: 18px 12px 20px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .cf-stage {
+      position: relative;
+      height: 270px;
+      perspective: 1050px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: pan-y;
+      user-select: none;
+      cursor: grab;
+    }
+    .cf-stage:active { cursor: grabbing; }
+    .cf-item {
+      position: absolute;
+      width: 186px;
+      height: 186px;
+      border-radius: 10px;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
+      -webkit-box-reflect: below 6px linear-gradient(transparent 62%, rgba(0, 0, 0, 0.36));
+      will-change: transform, opacity;
+    }
+    .cf-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+      display: block;
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7);
+    }
+    .cf-item.is-center img {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.85);
+    }
+    .cf-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      max-width: 440px;
+      margin: 6px auto 14px;
+      padding: 0 10px;
+    }
+    .cf-nav-btn {
+      background: #27272a;
+      color: #f4f4f5;
+      border: 1px solid #3f3f46;
+      border-radius: 999px;
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cf-nav-btn:hover { background: #3f3f46; }
+    .cf-slider {
+      flex: 1;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+    .cf-counter {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      min-width: 44px;
+      text-align: right;
+    }
+    .cf-caption {
+      text-align: center;
+      padding: 0 12px;
+    }
+    .cf-caption-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+    .cf-caption-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .cf-caption-rating {
+      font-size: 14px;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .cf-caption-review {
+      font-size: 12.5px;
+      color: #d4d4d8;
+      max-width: 560px;
+      margin: 0 auto 6px;
+    }
+    .cf-caption-must {
+      font-size: 13px;
+      color: #f87171;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .cf-caption-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     /* 수록곡 펼침 영역 */
@@ -613,6 +829,9 @@
       .album-cover { width: 84px; height: 84px; }
       .album-title { font-size: 15.5px; }
       .grid-2 { grid-template-columns: 1fr; }
+      .cover-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .cf-stage { height: 225px; }
+      .cf-item { width: 150px; height: 150px; }
     }
   </style>
 </head>
@@ -680,7 +899,7 @@
       <div id="uploadStatus" class="status-msg hidden"></div>
     </div>
 
-    <!-- 필터 & 통계 -->
+    <!-- 필터 & 보기 모드 전환 -->
     <div class="filter-bar">
       <div class="pill-group" style="margin-bottom:0;">
         <button class="pill active-media" data-filter-media="ALL" onclick="setMediaFilter('ALL')">전체</button>
@@ -688,7 +907,14 @@
         <button class="pill" data-filter-media="CD" onclick="setMediaFilter('CD')">CD</button>
         <button class="pill" data-filter-media="TAPE" onclick="setMediaFilter('TAPE')">TAPE</button>
       </div>
-      <div id="statsText" class="stats-text">총 0종 (합계 0장)</div>
+      <div class="view-bar-right">
+        <div class="view-switcher">
+          <button class="view-btn active" data-view-mode="list" onclick="setViewMode('list')">📋 리스트</button>
+          <button class="view-btn" data-view-mode="grid" onclick="setViewMode('grid')">🖼️ 커버만</button>
+          <button class="view-btn" data-view-mode="coverflow" onclick="setViewMode('coverflow')">💿 커버플로우</button>
+        </div>
+        <div id="statsText" class="stats-text">총 0종 (합계 0장)</div>
+      </div>
     </div>
 
     <div class="pill-group" id="genrePills">
@@ -703,8 +929,19 @@
       <button class="pill" data-filter-genre="기타" onclick="setGenreFilter('기타')">기타</button>
     </div>
 
-    <!-- 음반 목록 -->
+    <!-- 음반 목록 영역 (리스트 / 커버 그리드 / 커버플로우 전환) -->
     <div id="albumList" class="album-list"></div>
+  </div>
+
+  <!-- 커버 클릭 상세 모달 (커버만 보기 모드용) -->
+  <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal-box" style="max-width:640px;">
+      <div class="modal-header">
+        <h3>💿 음반 상세 정보</h3>
+        <button class="modal-close" onclick="closeDetailModal()">✕</button>
+      </div>
+      <div id="detailModalBody"></div>
+    </div>
   </div>
 
   <!-- 앨범 정보 수정 모달 -->
@@ -844,6 +1081,9 @@
     let selectedMedia = 'LP';
     let filterMedia = 'ALL';
     let filterGenre = 'ALL';
+    let viewMode = 'list'; // 'list' | 'grid' | 'coverflow'
+    let coverFlowIndex = 0;
+    let detailModalAlbumId = null;
     let editingAlbumId = null;
     let trackEditingAlbumId = null;
     let pickerTargetAlbumId = null;
@@ -852,6 +1092,7 @@
     let pickerStoreParams = '&country=KR';
     let currentAudio = null;
     let currentPlayBtn = null;
+    let cfWheelLock = 0;
 
     const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     const hasKorean = (str) => /[가-힣]/.test(str || '');
@@ -887,7 +1128,6 @@
       return String(name || '').replace(/\([^)]*\)/g, '').replace(/\[[^\]]*\]/g, '').trim().toLowerCase();
     }
 
-    // === 아티스트 분리 & 클래식 다국어 제목 확장 ===
     function splitArtistNames(artistStr) {
       return String(artistStr || '')
         .split(/\s*(?:·|\/|&|,|feat\.?|ft\.?)\s*/i)
@@ -986,11 +1226,35 @@
       document.getElementById('apiKeyInput').value = localStorage.getItem('gemini_api_key') || '';
       document.getElementById('sheetUrlInput').value = localStorage.getItem('sheet_sync_url') || '';
       document.getElementById('discogsTokenInput').value = localStorage.getItem('discogs_token') || '';
+
+      const savedView = localStorage.getItem('album_view_mode');
+      if (['list', 'grid', 'coverflow'].includes(savedView)) {
+        viewMode = savedView;
+      }
+      updateViewButtons();
       renderList();
 
       if (localStorage.getItem('sheet_sync_url')) {
         await pullFromSheet(false);
       }
+    });
+
+    // 키보드 좌우 화살표로 커버플로우 넘기기
+    window.addEventListener('keydown', (e) => {
+      if (viewMode !== 'coverflow') return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (document.querySelector('.modal-backdrop.open')) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepCoverFlow(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepCoverFlow(1);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (viewMode === 'coverflow') updateCoverFlowTransforms();
     });
 
     function toggleSettings() {
@@ -1111,6 +1375,9 @@
     function saveAndRender() {
       localStorage.setItem('my_albums_v1', JSON.stringify(albums));
       renderList();
+      if (detailModalAlbumId) {
+        renderDetailModalContent(detailModalAlbumId);
+      }
       pushToSheet();
     }
 
@@ -1311,6 +1578,7 @@
         };
 
         albums.unshift(newAlbum);
+        coverFlowIndex = 0;
         saveAndRender();
         document.getElementById(`tracks-${newAlbum.id}`)?.classList.add('open');
 
@@ -1398,7 +1666,7 @@ ${listText}
       }
     }
 
-    // === 앨범 단위 일괄 매칭 엔진 (한·영 아티스트 + 클래식 원제 + 트랙 순서 1:1 매핑) ===
+    // === 앨범 단위 일괄 매칭 엔진 ===
     async function resolveAppleMusicAlbumBundle(album) {
       const primaryArtists = splitArtistNames(album.artist);
       const titleSynonyms = expandAlbumTitleSynonyms(album.title);
@@ -1432,7 +1700,6 @@ ${listText}
       const targetTitlesNorm = titleSynonyms.map(norm).filter(Boolean);
       const targetArtistsNorm = [album.artist, ...primaryArtists].map(norm).filter(Boolean);
 
-      // 카드에 등록된 총 트랙 수 계산
       let localTotalTracks = 0;
       (album.tracks || []).forEach(g => { localTotalTracks += (g.songs || []).length; });
 
@@ -1457,7 +1724,6 @@ ${listText}
 
       if (candidates.length > 0) {
         const bestCol = candidates[0];
-        // 한국 애플뮤직 앱에서 바로 열리도록 KR 스토어 lookup 우선, 실패 시 US
         let itunesSongs = [];
         for (const store of ['&country=KR', '&country=US']) {
           const lookup = await fetchJsonp(
@@ -1467,7 +1733,6 @@ ${listText}
           if (itunesSongs.length > 0) break;
         }
 
-        // 1) 제목 일치 우선, 2) 제목 언어가 다르면(예: 한글 번역된 클래식 악장) 트랙 순서 1:1 매핑
         const flatLocal = [];
         (album.tracks || []).forEach((g, sIdx) => {
           (g.songs || []).forEach((s, tIdx) => {
@@ -1517,7 +1782,6 @@ ${listText}
         };
       }
 
-      // 앨범 자체가 애플뮤직에 미등록된 경우 (예: 웅산 1집 2020 LP) -> 아티스트 직통 페이지 탐색
       for (const artistName of [primaryArtists[0], album.artist].filter(Boolean)) {
         for (const store of ['&country=KR', '&country=US']) {
           const res = await fetchJsonp(
@@ -1559,7 +1823,6 @@ ${listText}
       }
     }
 
-    // === PC 및 아이폰 애플뮤직 열기 ===
     async function openAppleMusicSong(albumId, sideIdx, songIdx, btnEl) {
       const album = albums.find(a => String(a.id) === String(albumId));
       const song = album?.tracks?.[sideIdx]?.songs?.[songIdx];
@@ -2000,7 +2263,6 @@ ${numberedInput}
       return [];
     }
 
-    // 바코드/음반번호 우선 조회 -> iTunes 조회 -> Discogs 텍스트 보조 조회
     async function fetchOfficialAlbumData(title, artist, media, year, mustListen, genre, altTitle = '', altArtist = '', barcode = '', catno = '') {
       let cover = null;
       let tracks = null;
@@ -2442,6 +2704,7 @@ ${numberedInput}
       if (!album) return;
       if (!confirm(`"${album.title}" 음반을 목록에서 삭제할까요?`)) return;
       albums = albums.filter(a => String(a.id) !== String(id));
+      if (String(detailModalAlbumId) === String(id)) closeDetailModal();
       saveAndRender();
     }
 
@@ -2449,9 +2712,59 @@ ${numberedInput}
       document.getElementById(`tracks-${id}`)?.classList.toggle('open');
     }
 
-    // === 필터 & 렌더링 ===
+    // === 상세 모달 (커버 그리드 클릭 시 열림) ===
+    function openDetailModal(id) {
+      detailModalAlbumId = id;
+      renderDetailModalContent(id);
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.remove('open');
+      detailModalAlbumId = null;
+    }
+
+    function renderDetailModalContent(id) {
+      const album = albums.find(a => String(a.id) === String(id));
+      const bodyEl = document.getElementById('detailModalBody');
+      if (!album || !bodyEl) return;
+
+      const rating = Math.min(5, Math.max(1, Math.round(Number(album.rating) || 5)));
+      const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+      const mustHtml = getMatchedMustHtml(album);
+      const sidesHtml = buildSidesHtml(album);
+
+      bodyEl.innerHTML = `
+        <div style="display:flex; gap:14px; align-items:flex-start; margin-bottom:14px;">
+          <img class="album-cover" src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)}" onerror="this.src='${FALLBACK_COVER}'" />
+          <div style="flex:1; min-width:0;">
+            <div class="album-title-row">
+              <span class="badge-media">${escapeHtml(album.media || 'LP')}</span>
+              <span class="album-title">${escapeHtml(album.title)}</span>
+              <span class="badge-genre">${escapeHtml(normalizeGenre(album.genre))}</span>
+            </div>
+            <div class="album-meta">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
+            <div class="album-rating">${stars} (${rating}/5)</div>
+            ${album.reviewSummary ? `<div class="album-review">💬 ${escapeHtml(album.reviewSummary)}</div>` : ''}
+            <div class="album-must">${mustHtml}</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+          <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">수정</button>
+          <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">🎧 미리듣기 연결</button>
+          <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">🇰🇷 한글 변환</button>
+          <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">✏️ 직접 수정</button>
+          <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">🔄 DB 재검색</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteAlbum('${escapeHtml(album.id)}')">삭제</button>
+        </div>
+        <div id="tracks-content-${escapeHtml(album.id)}">${sidesHtml}</div>
+      `;
+    }
+
+    // === 필터 & 보기 모드 전환 ===
     function setMediaFilter(media) {
       filterMedia = media;
+      coverFlowIndex = 0;
       document.querySelectorAll('[data-filter-media]').forEach(btn => {
         btn.classList.toggle('active-media', btn.dataset.filterMedia === media);
       });
@@ -2460,81 +2773,299 @@ ${numberedInput}
 
     function setGenreFilter(genre) {
       filterGenre = genre;
+      coverFlowIndex = 0;
       document.querySelectorAll('[data-filter-genre]').forEach(btn => {
         btn.classList.toggle('active-genre', btn.dataset.filterGenre === genre);
       });
       renderList();
     }
 
-    function renderList() {
-      const listEl = document.getElementById('albumList');
-      const filtered = albums.filter(a => {
+    function setViewMode(mode) {
+      viewMode = mode;
+      localStorage.setItem('album_view_mode', mode);
+      updateViewButtons();
+      renderList();
+    }
+
+    function updateViewButtons() {
+      document.querySelectorAll('[data-view-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.viewMode === viewMode);
+      });
+    }
+
+    function getFilteredAlbums() {
+      return albums.filter(a => {
         const matchMedia = filterMedia === 'ALL' || a.media === filterMedia;
         const matchGenre = filterGenre === 'ALL' || normalizeGenre(a.genre) === filterGenre;
         return matchMedia && matchGenre;
       });
+    }
+
+    function getMatchedMustHtml(album) {
+      const mustList = Array.isArray(album.mustListen) ? album.mustListen : [];
+      const allTrackNames = [];
+      (album.tracks || []).forEach(g => {
+        (g.songs || []).forEach(s => {
+          const t = (typeof s === 'string' ? s : s.title || '').replace(/^\d+\.\s*/, '').trim().toLowerCase();
+          if (t) allTrackNames.push(t);
+        });
+      });
+
+      let matchedMust = mustList;
+      if (allTrackNames.length > 0 && mustList.length > 0) {
+        matchedMust = mustList.filter(m => {
+          const nm = m.toLowerCase().trim();
+          return allTrackNames.some(tn => tn.includes(nm) || nm.includes(tn));
+        });
+      }
+
+      return matchedMust.length > 0
+        ? `🔥 꼭 들어봐야 할 곡: ${escapeHtml(matchedMust.join(', '))}`
+        : `🔥 꼭 들어봐야 할 곡: 수록곡에서 🔥 버튼을 눌러 지정해 보세요`;
+    }
+
+    function buildSidesHtml(album) {
+      const mustList = Array.isArray(album.mustListen) ? album.mustListen : [];
+      if (!album.tracks || album.tracks.length === 0) {
+        return `<div class="tracklist-empty">등록된 수록곡이 없습니다. [🔄 공식 DB로 다시 불러오기] 또는 [✏️ 직접 수정]을 눌러 추가해 보세요.</div>`;
+      }
+      return `<div class="sides-grid">${album.tracks.map((group, sIdx) => `
+        <div class="side-box">
+          <div class="side-title">${escapeHtml(group.side || '')}</div>
+          ${(group.songs || []).map((song, tIdx) => {
+            const songTitle = typeof song === 'string' ? song : (song.title || '');
+            const cleanTitle = songTitle.replace(/^\d+\.\s*/, '').trim();
+            const isMust = mustList.some(m => {
+              const nm = m.toLowerCase().trim();
+              const ct = cleanTitle.toLowerCase();
+              return ct === nm || ct.includes(nm) || nm.includes(ct);
+            });
+            const previewUrl = (typeof song === 'object' && song.verified) ? (song.previewUrl || '') : '';
+
+            return `
+              <div class="song-row">
+                <span class="song-name ${isMust ? 'is-must' : ''}" title="${escapeHtml(songTitle)}">${escapeHtml(songTitle)}</span>
+                <div class="song-btns">
+                  <button class="icon-btn ${isMust ? 'fire-on' : ''}" onclick="toggleMustListenByIndex('${escapeHtml(album.id)}', ${sIdx}, ${tIdx})" title="추천곡 지정">🔥</button>
+                  ${previewUrl ? `<button class="icon-btn" onclick="toggleAudioPreview(this, '${escapeHtml(previewUrl)}')" title="30초 미리듣기">▶</button>` : ''}
+                  <button class="icon-btn" onclick="openAppleMusicSong('${escapeHtml(album.id)}', ${sIdx}, ${tIdx}, this)" title="애플뮤직에서 열기">🎵</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `).join('')}</div>`;
+    }
+
+    // === 커버플로우 제어 함수 ===
+    function setCoverFlowIndex(idx) {
+      const filtered = getFilteredAlbums();
+      if (filtered.length === 0) return;
+      coverFlowIndex = Math.max(0, Math.min(filtered.length - 1, Number(idx) || 0));
+      updateCoverFlowTransforms();
+      renderCoverFlowCaptionAndTracks(filtered[coverFlowIndex], filtered.length);
+    }
+
+    function stepCoverFlow(delta) {
+      setCoverFlowIndex(coverFlowIndex + delta);
+    }
+
+    function updateCoverFlowTransforms() {
+      const items = document.querySelectorAll('.cf-item');
+      const isSmall = window.innerWidth <= 600;
+      const baseOffset = isSmall ? 95 : 122;
+      const stepOffset = isSmall ? 36 : 48;
+
+      items.forEach((el, idx) => {
+        const diff = idx - coverFlowIndex;
+        const abs = Math.abs(diff);
+        el.classList.toggle('is-center', diff === 0);
+
+        if (abs > 4) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          el.style.transform = `translateX(${diff * 120}px) translateZ(-200px) scale(0.6)`;
+          el.style.zIndex = '1';
+        } else if (diff === 0) {
+          el.style.opacity = '1';
+          el.style.pointerEvents = 'auto';
+          el.style.transform = 'translateX(0px) translateZ(75px) rotateY(0deg) scale(1.06)';
+          el.style.zIndex = '30';
+        } else if (diff < 0) {
+          const x = -(baseOffset + (abs - 1) * stepOffset);
+          const z = -35 - abs * 24;
+          el.style.opacity = String(Math.max(0.28, 1 - abs * 0.17));
+          el.style.pointerEvents = 'auto';
+          el.style.transform = `translateX(${x}px) translateZ(${z}px) rotateY(52deg) scale(0.88)`;
+          el.style.zIndex = String(20 - abs);
+        } else {
+          const x = baseOffset + (abs - 1) * stepOffset;
+          const z = -35 - abs * 24;
+          el.style.opacity = String(Math.max(0.28, 1 - abs * 0.17));
+          el.style.pointerEvents = 'auto';
+          el.style.transform = `translateX(${x}px) translateZ(${z}px) rotateY(-52deg) scale(0.88)`;
+          el.style.zIndex = String(20 - abs);
+        }
+      });
+
+      const slider = document.getElementById('cfSlider');
+      if (slider) slider.value = String(coverFlowIndex);
+      const counter = document.getElementById('cfCounter');
+      if (counter) counter.innerText = `${coverFlowIndex + 1} / ${items.length}`;
+    }
+
+    function renderCoverFlowCaptionAndTracks(album, totalCount) {
+      const capEl = document.getElementById('cfCaption');
+      const tracksEl = document.getElementById('cfTracksWrap');
+      if (!album || !capEl || !tracksEl) return;
+
+      const rating = Math.min(5, Math.max(1, Math.round(Number(album.rating) || 5)));
+      const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+      const mustHtml = getMatchedMustHtml(album);
+
+      capEl.innerHTML = `
+        <div class="cf-caption-title">
+          <span class="badge-media" style="vertical-align:middle; margin-right:4px;">${escapeHtml(album.media || 'LP')}</span>
+          ${escapeHtml(album.title)}
+          <span class="badge-genre" style="vertical-align:middle; margin-left:4px;">${escapeHtml(normalizeGenre(album.genre))}</span>
+        </div>
+        <div class="cf-caption-sub">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
+        <div class="cf-caption-rating">${stars} (${rating}/5)</div>
+        ${album.reviewSummary ? `<div class="cf-caption-review">💬 ${escapeHtml(album.reviewSummary)}</div>` : ''}
+        <div class="cf-caption-must">${mustHtml}</div>
+        <div class="cf-caption-actions">
+          <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">수정</button>
+          <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">🎧 미리듣기 연결</button>
+          <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">🔄 DB 재검색</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteAlbum('${escapeHtml(album.id)}')">삭제</button>
+        </div>
+      `;
+
+      tracksEl.innerHTML = `
+        <div class="album-card" style="margin-top:0;">
+          <div class="tracks-header">
+            <span class="tracks-header-title">💿 수록곡 (🔥 추천곡 / ▶ 미리듣기 / 🎵 애플뮤직)</span>
+            <div class="tracks-header-btns">
+              <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">🇰🇷 한글 변환</button>
+              <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">✏️ 직접 수정</button>
+            </div>
+          </div>
+          <div id="tracks-content-${escapeHtml(album.id)}">${buildSidesHtml(album)}</div>
+        </div>
+      `;
+    }
+
+    function bindCoverFlowGestures() {
+      const stage = document.getElementById('cfStage');
+      if (!stage) return;
+
+      let startX = null;
+      stage.addEventListener('touchstart', (e) => {
+        startX = e.touches[0].clientX;
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        if (startX === null) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        startX = null;
+        if (Math.abs(dx) > 32) {
+          stepCoverFlow(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      let mouseStartX = null;
+      stage.addEventListener('mousedown', (e) => {
+        mouseStartX = e.clientX;
+      });
+      stage.addEventListener('mouseup', (e) => {
+        if (mouseStartX === null) return;
+        const dx = e.clientX - mouseStartX;
+        mouseStartX = null;
+        if (Math.abs(dx) > 35) {
+          stepCoverFlow(dx < 0 ? 1 : -1);
+        }
+      });
+
+      stage.addEventListener('wheel', (e) => {
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) < 12) return;
+        e.preventDefault();
+        const now = Date.now();
+        if (now - cfWheelLock < 140) return;
+        cfWheelLock = now;
+        stepCoverFlow(delta > 0 ? 1 : -1);
+      }, { passive: false });
+    }
+
+    // === 메인 렌더링 ===
+    function renderList() {
+      const listEl = document.getElementById('albumList');
+      const filtered = getFilteredAlbums();
 
       const totalQty = filtered.reduce((sum, a) => sum + (Number(a.qty) || 1), 0);
       document.getElementById('statsText').innerText = `총 ${filtered.length}종 (합계 ${totalQty}장)`;
 
       if (filtered.length === 0) {
+        listEl.className = 'album-list';
         listEl.innerHTML = `<div class="album-card" style="text-align:center; color:#a1a1aa; padding:34px 16px;">등록된 음반이 없습니다. 위에서 앨범 앞면 표지나 뒷면 바코드를 선택해 추가해 보세요!</div>`;
         return;
       }
 
+      // 1) 커버만 보기 (바둑판 그리드)
+      if (viewMode === 'grid') {
+        listEl.className = 'cover-grid';
+        listEl.innerHTML = filtered.map(album => `
+          <div class="cover-tile" onclick="openDetailModal('${escapeHtml(album.id)}')" title="${escapeHtml(album.artist)} - ${escapeHtml(album.title)}">
+            <img src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)}" onerror="this.src='${FALLBACK_COVER}'" />
+            <span class="cover-tile-badge">${escapeHtml(album.media || 'LP')}</span>
+            <div class="cover-tile-overlay">
+              <div class="cover-tile-title">${escapeHtml(album.title)}</div>
+              <div class="cover-tile-artist">${escapeHtml(album.artist)}</div>
+            </div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      // 2) 아이팟 커버플로우 (3D 주크박스)
+      if (viewMode === 'coverflow') {
+        if (coverFlowIndex >= filtered.length) coverFlowIndex = filtered.length - 1;
+        if (coverFlowIndex < 0) coverFlowIndex = 0;
+
+        listEl.className = 'album-list';
+        listEl.innerHTML = `
+          <div class="cf-wrapper">
+            <div id="cfStage" class="cf-stage">
+              ${filtered.map((album, idx) => `
+                <div class="cf-item" onclick="setCoverFlowIndex(${idx})" title="${escapeHtml(album.artist)} - ${escapeHtml(album.title)}">
+                  <img src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)}" onerror="this.src='${FALLBACK_COVER}'" />
+                </div>
+              `).join('')}
+            </div>
+            <div class="cf-controls">
+              <button class="cf-nav-btn" onclick="stepCoverFlow(-1)" title="이전 음반">◀</button>
+              <input id="cfSlider" class="cf-slider" type="range" min="0" max="${Math.max(0, filtered.length - 1)}" value="${coverFlowIndex}" oninput="setCoverFlowIndex(this.value)" />
+              <button class="cf-nav-btn" onclick="stepCoverFlow(1)" title="다음 음반">▶</button>
+              <span id="cfCounter" class="cf-counter">${coverFlowIndex + 1} / ${filtered.length}</span>
+            </div>
+            <div id="cfCaption" class="cf-caption"></div>
+          </div>
+          <div id="cfTracksWrap"></div>
+        `;
+
+        updateCoverFlowTransforms();
+        renderCoverFlowCaptionAndTracks(filtered[coverFlowIndex], filtered.length);
+        bindCoverFlowGestures();
+        return;
+      }
+
+      // 3) 기본 리스트 보기
+      listEl.className = 'album-list';
       listEl.innerHTML = filtered.map(album => {
         const rating = Math.min(5, Math.max(1, Math.round(Number(album.rating) || 5)));
         const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-        const mustList = Array.isArray(album.mustListen) ? album.mustListen : [];
-
-        const allTrackNames = [];
-        (album.tracks || []).forEach(g => {
-          (g.songs || []).forEach(s => {
-            const t = (typeof s === 'string' ? s : s.title || '').replace(/^\d+\.\s*/, '').trim().toLowerCase();
-            if (t) allTrackNames.push(t);
-          });
-        });
-
-        let matchedMust = mustList;
-        if (allTrackNames.length > 0 && mustList.length > 0) {
-          matchedMust = mustList.filter(m => {
-            const nm = m.toLowerCase().trim();
-            return allTrackNames.some(tn => tn.includes(nm) || nm.includes(tn));
-          });
-        }
-
-        const mustHtml = matchedMust.length > 0
-          ? `🔥 꼭 들어봐야 할 곡: ${escapeHtml(matchedMust.join(', '))}`
-          : `🔥 꼭 들어봐야 할 곡: 수록곡에서 🔥 버튼을 눌러 지정해 보세요`;
-
-        const sidesHtml = (album.tracks && album.tracks.length > 0)
-          ? `<div class="sides-grid">${album.tracks.map((group, sIdx) => `
-              <div class="side-box">
-                <div class="side-title">${escapeHtml(group.side || '')}</div>
-                ${(group.songs || []).map((song, tIdx) => {
-                  const songTitle = typeof song === 'string' ? song : (song.title || '');
-                  const cleanTitle = songTitle.replace(/^\d+\.\s*/, '').trim();
-                  const isMust = mustList.some(m => {
-                    const nm = m.toLowerCase().trim();
-                    const ct = cleanTitle.toLowerCase();
-                    return ct === nm || ct.includes(nm) || nm.includes(ct);
-                  });
-                  const previewUrl = (typeof song === 'object' && song.verified) ? (song.previewUrl || '') : '';
-
-                  return `
-                    <div class="song-row">
-                      <span class="song-name ${isMust ? 'is-must' : ''}" title="${escapeHtml(songTitle)}">${escapeHtml(songTitle)}</span>
-                      <div class="song-btns">
-                        <button class="icon-btn ${isMust ? 'fire-on' : ''}" onclick="toggleMustListenByIndex('${escapeHtml(album.id)}', ${sIdx}, ${tIdx})" title="추천곡 지정">🔥</button>
-                        ${previewUrl ? `<button class="icon-btn" onclick="toggleAudioPreview(this, '${escapeHtml(previewUrl)}')" title="30초 미리듣기">▶</button>` : ''}
-                        <button class="icon-btn" onclick="openAppleMusicSong('${escapeHtml(album.id)}', ${sIdx}, ${tIdx}, this)" title="애플뮤직에서 열기">🎵</button>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `).join('')}</div>`
-          : `<div class="tracklist-empty">등록된 수록곡이 없습니다. [🔄 공식 DB로 다시 불러오기] 또는 [✏️ 직접 수정]을 눌러 추가해 보세요.</div>`;
+        const mustHtml = getMatchedMustHtml(album);
+        const sidesHtml = buildSidesHtml(album);
 
         return `
           <div class="album-card">
