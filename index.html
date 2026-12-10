@@ -205,24 +205,40 @@
       border-color: var(--amber);
       background: rgba(245, 158, 11, 0.08);
     }
+    .dropzone-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 10px;
+    }
     .dropzone {
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 4px;
       width: 100%;
-      padding: 24px 16px;
+      padding: 20px 14px;
       border: 1.5px dashed #3f3f46;
       border-radius: 12px;
       background: #141417;
       color: var(--text);
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       text-align: center;
       transition: 0.15s;
     }
     .dropzone:hover { border-color: var(--amber); background: #1a1a1f; }
+    .dropzone-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .dropzone-barcode {
+      border-color: #334155;
+      background: #13161f;
+    }
+    .dropzone-barcode:hover { border-color: #60a5fa; background: #171c28; }
     .upload-options {
       display: flex;
       flex-wrap: wrap;
@@ -346,6 +362,15 @@
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 5px;
+    }
+    .badge-catno {
+      background: #27272a;
+      color: #a1a1aa;
+      border: 1px solid #3f3f46;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
     }
     .album-meta {
       font-size: 13.5px;
@@ -583,6 +608,7 @@
     .picker-status a { color: #93c5fd; }
 
     @media (max-width: 600px) {
+      .dropzone-grid { grid-template-columns: 1fr; }
       .album-cover { width: 84px; height: 84px; }
       .album-title { font-size: 15.5px; }
       .grid-2 { grid-template-columns: 1fr; }
@@ -613,7 +639,7 @@
         <input id="sheetUrlInput" type="text" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
       <div class="form-group">
-        <label>💿 Discogs 개인 토큰 (선택 — LP 원본·구판 수록곡 검색용)</label>
+        <label>💿 Discogs 개인 토큰 (LP 판본 · 바코드 · 음반번호 정밀 검색용)</label>
         <input id="discogsTokenInput" type="password" class="input" placeholder="Discogs Personal Access Token 붙여넣기" />
         <div class="form-hint">
           발급 방법: <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">discogs.com/settings/developers</a> 로그인 → <b>Generate new token</b> 클릭 후 복사
@@ -632,10 +658,18 @@
         <button class="media-tab" data-media="CD" onclick="selectUploadMedia('CD')">CD</button>
         <button class="media-tab" data-media="TAPE" onclick="selectUploadMedia('TAPE')">TAPE</button>
       </div>
-      <label class="dropzone" for="albumFileInput">
-        📷 앨범 앞면 사진 찍기 / 파일 선택 (<span id="selectedMediaLabel">LP</span>)
-      </label>
-      <input id="albumFileInput" type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event)" />
+      <div class="dropzone-grid">
+        <label class="dropzone" for="albumFileInput">
+          <span>📷 앞면 표지 찍기 / 선택 (<span class="selectedMediaLabel">LP</span>)</span>
+          <span class="dropzone-sub">자켓 디자인과 제목으로 자동 인식</span>
+        </label>
+        <label class="dropzone dropzone-barcode" for="barcodeFileInput">
+          <span>🏷️ 뒷면 바코드·음반번호 찍기 (<span class="selectedMediaLabel">LP</span>)</span>
+          <span class="dropzone-sub">바코드(880~) 또는 라벨 카탈로그 번호 매칭</span>
+        </label>
+      </div>
+      <input id="albumFileInput" type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'front')" />
+      <input id="barcodeFileInput" type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'back')" />
       <div class="upload-options">
         <label class="checkbox-label">
           <input id="keepUploadedCover" type="checkbox" />
@@ -726,6 +760,16 @@
           </select>
         </div>
       </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>바코드 (EAN / UPC)</label>
+          <input id="editBarcode" type="text" class="input" placeholder="예: 8809634380123" />
+        </div>
+        <div class="form-group">
+          <label>음반 번호 (카탈로그 번호)</label>
+          <input id="editCatalogNo" type="text" class="input" placeholder="예: DU42214" />
+        </div>
+      </div>
       <div class="form-group">
         <label>한 줄 평론 요약</label>
         <input id="editReview" type="text" class="input" placeholder="예: 뛰어난 공간감과 보컬 질감이 돋보이는 오디오파일 수작" />
@@ -773,10 +817,10 @@
       </div>
       <div class="source-tabs">
         <button id="srcTabItunes" class="source-tab active" onclick="switchPickerSource('itunes')">🍎 iTunes DB (미리듣기)</button>
-        <button id="srcTabDiscogs" class="source-tab" onclick="switchPickerSource('discogs')">🌐 Discogs DB (LP/구판)</button>
+        <button id="srcTabDiscogs" class="source-tab" onclick="switchPickerSource('discogs')">🌐 Discogs DB (LP/바코드)</button>
       </div>
       <div class="picker-search-row">
-        <input id="pickerSearchInput" type="text" class="input" placeholder="아티스트명 또는 앨범명 입력" onkeydown="if(event.key==='Enter') runPickerSearch()" />
+        <input id="pickerSearchInput" type="text" class="input" placeholder="아티스트명, 앨범명, 바코드 또는 음반번호 입력" onkeydown="if(event.key==='Enter') runPickerSearch()" />
         <button class="btn btn-primary" onclick="runPickerSearch()" style="flex-shrink:0;">검색</button>
       </div>
       <div id="pickerList" class="picker-list"></div>
@@ -810,6 +854,7 @@
 
     const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     const hasKorean = (str) => /[가-힣]/.test(str || '');
+    const isIOSDevice = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -976,7 +1021,7 @@
     }
 
     // === Gemini API 호출 ===
-    async function callGeminiJson(parts, timeoutMs = 20000) {
+    async function callGeminiJson(parts, timeoutMs = 22000) {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) throw new Error('Gemini API 키가 설정되지 않았습니다.');
 
@@ -1033,8 +1078,8 @@
       throw lastErr || new Error('AI 분석에 실패했습니다.');
     }
 
-    // === 이미지 리사이즈 ===
-    function resizeImageToBase64(file, maxDim = 600, quality = 0.82) {
+    // === 이미지 리사이즈 (바코드 선명도 확보를 위해 뒷면 모드는 900px) ===
+    function resizeImageToBase64(file, maxDim = 720, quality = 0.85) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -1060,7 +1105,9 @@
 
     function selectUploadMedia(media) {
       selectedMedia = media;
-      document.getElementById('selectedMediaLabel').innerText = media;
+      document.querySelectorAll('.selectedMediaLabel').forEach(el => {
+        el.innerText = media;
+      });
       document.querySelectorAll('.media-tab').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.media === media);
       });
@@ -1074,8 +1121,8 @@
       el.classList.remove('hidden');
     }
 
-    // === 사진 업로드 & AI 분석 ===
-    async function handleImageUpload(event) {
+    // === 사진 업로드 (앞면 표지 / 뒷면 바코드·음반번호 공용) ===
+    async function handleImageUpload(event, sideMode = 'front') {
       const file = event.target.files?.[0];
       event.target.value = '';
       if (!file) return;
@@ -1087,25 +1134,26 @@
       }
 
       try {
-        setStatus('🖼️ 사진을 최적화하고 AI가 자켓을 분석 중...');
-        const base64Data = await resizeImageToBase64(file, 600, 0.82);
+        const isBackScan = sideMode === 'back';
+        setStatus(isBackScan
+          ? '🏷️ 바코드와 음반 번호(카탈로그 번호)를 판독하는 중...'
+          : '🖼️ 사진을 최적화하고 AI가 자켓을 분석 중...');
 
-        const prompt = `이 앨범 자켓 이미지를 정확히 보고 아래 JSON 형식으로만 답해줘. 마크다운 코드블록 없이 순수 JSON만 출력해.
-한국 가요/인디/국내 재즈 음반이면 title, artist, mustListen을 공식 한국어 표기로 적고, 자켓에 영문 표기가 함께 적혀 있거나 잘 알려진 영문 활동명/원제가 있으면 altTitle, altArtist에 영문도 함께 적어줘.
-해외 음반이나 해외 클래식 레이블(DG 등) 음반이면 title, artist, mustListen을 모두 원어(영어)로 적고, 한국어 통용 표기가 있으면 altTitle, altArtist에 적어줘.
-장르(genre)는 반드시 다음 중 1개만 선택해: "JAZZ", "POP", "K-POP", "ROCK", "CLASSICAL", "OST", "INDIE", "기타".
-mustListen에는 반드시 이 앨범에 실제로 수록된 대표곡 2~3곡을 공식 트랙명 그대로 적어줘.
+        const base64Data = await resizeImageToBase64(file, isBackScan ? 960 : 650, 0.85);
 
-rating(1~5 정수)은 절대 무조건 5점을 주지 말고, AllMusic, Penguin Guide to Jazz, Gramophone, Pitchfork, RateYourMusic, 한국대중음악상 등 실제 음악 평론가 및 전문 매체의 객관적 평가를 기준으로 엄격하게 매겨줘:
-- 5점: 음악사적 명반, 평단 만장일치 걸작 (AllMusic 4.5~5점, Penguin Guide 왕관/만점, Gramophone 에디터스 초이스급)
-- 4점: 완성도 높은 수작, 평단·리스너 호평을 받은 대표작 또는 뛰어난 녹음/연주반 (AllMusic 4점급)
-- 3점: 무난한 정규반, 평론가 평가가 평범하거나 호불호가 갈리는 작품 (AllMusic 3~3.5점급)
-- 2점: 완성도가 떨어지거나 평단 혹평이 많은 음반
-- 1점: 명백한 실패작
+        const prompt = `이 음반 이미지(${isBackScan ? '음반 뒷면 자켓, 바코드 또는 중앙 라벨' : '음반 자켓'})를 정확히 분석해서 아래 JSON 형식으로만 답해줘. 마크다운 코드블록 없이 순수 JSON만 출력해.
 
-reviewSummary에는 위 평론가 평가와 음악적/녹음적 특징을 요약한 한국어 한 줄 평(45자 이내)을 적어줘.
+1. 바코드(barcode): 이미지에 바코드 숫자가 보이면 공백이나 하이픈 없이 순수 숫자만(예: "8809634380123") 적어줘. 없으면 빈 문자열 "".
+2. 음반번호(catalogNumber): 자켓 뒷면 모서리, 척추(Spine), 또는 LP 중앙 라벨에 인쇄된 레이블 카탈로그 번호(예: "DU42214", "2532 032", "WPCR-12345", "MG-7001")를 정확히 읽어 적어줘. 없으면 빈 문자열 "".
+3. 앨범명·아티스트: 한국 음반이면 title, artist, mustListen을 공식 한국어 표기로 적고, 영문 표기나 원제가 있으면 altTitle, altArtist에 적어줘. 해외 음반이면 title, artist, mustListen을 원어(영어)로 적고, 한국어 통용 표기가 있으면 altTitle, altArtist에 적어줘.
+4. 장르(genre): 반드시 다음 중 1개만 선택해: "JAZZ", "POP", "K-POP", "ROCK", "CLASSICAL", "OST", "INDIE", "기타".
+5. mustListen: 이 앨범에 실제로 수록된 대표곡 2~3곡을 공식 트랙명 그대로 적어줘.
+6. rating(1~5 정수): AllMusic, Penguin Guide to Jazz, Gramophone, Pitchfork, RateYourMusic, 한국대중음악상 등 실제 음악 평론가 및 전문 매체의 객관적 평가를 기준으로 엄격하게 매겨줘 (5점: 음악사적 명반/걸작, 4점: 완성도 높은 수작/호평작, 3점: 무난한 정규반, 2점: 혹평작, 1점: 실패작).
+7. reviewSummary: 위 평론가 평가와 음악적/녹음적 특징을 요약한 한국어 한 줄 평(45자 이내).
 
 {
+  "barcode": "바코드숫자(없으면 빈 문자열)",
+  "catalogNumber": "음반번호(없으면 빈 문자열)",
   "title": "앨범명",
   "altTitle": "다른 언어 앨범명(없으면 빈 문자열)",
   "artist": "아티스트명",
@@ -1122,7 +1170,17 @@ reviewSummary에는 위 평론가 평가와 음악적/녹음적 특징을 요약
           { inline_data: { mime_type: 'image/jpeg', data: base64Data.split(',')[1] } }
         ]);
 
-        setStatus('💿 iTunes / Discogs 공식 DB에서 자켓·수록곡·미리듣기를 가져오는 중...');
+        const cleanBarcode = String(parsed.barcode || '').replace(/[^0-9]/g, '');
+        const cleanCatNo = String(parsed.catalogNumber || '').trim();
+        const codeInfo = [
+          cleanBarcode ? `바코드: ${cleanBarcode}` : '',
+          cleanCatNo ? `음반번호: ${cleanCatNo}` : ''
+        ].filter(Boolean).join(' / ');
+
+        setStatus(codeInfo
+          ? `💿 인식됨 (${codeInfo}) → 공식 DB에서 판본과 수록곡 조회 중...`
+          : '💿 iTunes / Discogs 공식 DB에서 자켓·수록곡·미리듣기를 가져오는 중...');
+
         const official = await fetchOfficialAlbumData(
           parsed.title,
           parsed.artist,
@@ -1131,20 +1189,26 @@ reviewSummary에는 위 평론가 평가와 음악적/녹음적 특징을 요약
           parsed.mustListen,
           parsed.genre,
           parsed.altTitle || '',
-          parsed.altArtist || ''
+          parsed.altArtist || '',
+          cleanBarcode,
+          cleanCatNo
         );
 
         const keepUploaded = document.getElementById('keepUploadedCover').checked;
-        const finalImage = (!keepUploaded && official.cover) ? official.cover : base64Data;
+        // 뒷면 바코드 촬영 시에는 사용자가 강제 체크하지 않는 한 공식 앞면 표지를 우선 사용
+        const useOfficialCover = official.cover && (!keepUploaded || isBackScan);
+        const finalImage = useOfficialCover ? official.cover : (isBackScan ? FALLBACK_COVER : base64Data);
         const numRating = Math.min(5, Math.max(1, Math.round(Number(parsed.rating) || 4)));
 
         const newAlbum = {
           id: String(Date.now()),
-          title: parsed.title || '제목 미상',
-          artist: parsed.artist || '아티스트 미상',
+          title: official.matchedTitle || parsed.title || '제목 미상',
+          artist: official.matchedArtist || parsed.artist || '아티스트 미상',
           media: selectedMedia,
           genre: normalizeGenre(parsed.genre),
-          year: parsed.year ? String(parsed.year).slice(0, 4) : '',
+          year: official.matchedYear || (parsed.year ? String(parsed.year).slice(0, 4) : ''),
+          barcode: cleanBarcode,
+          catalogNumber: cleanCatNo,
           qty: 1,
           rating: numRating,
           reviewSummary: parsed.reviewSummary ? String(parsed.reviewSummary).trim() : '',
@@ -1156,7 +1220,12 @@ reviewSummary에는 위 평론가 평가와 음악적/녹음적 특징을 요약
         albums.unshift(newAlbum);
         saveAndRender();
         document.getElementById(`tracks-${newAlbum.id}`)?.classList.add('open');
-        setStatus(`✅ 분석 완료: ${newAlbum.artist} - ${newAlbum.title} (${numRating}점)`, 'success');
+
+        if (isBackScan && !cleanBarcode && !cleanCatNo && (!official.tracks || official.tracks.length === 0)) {
+          setStatus(`⚠️ 바코드/음반번호가 흐릿해 인식되지 않았습니다. [수정] 또는 [공식 DB로 다시 불러오기]에서 직접 입력해 보세요.`, 'error');
+        } else {
+          setStatus(`✅ 등록 완료: ${newAlbum.artist} - ${newAlbum.title}${codeInfo ? ' (' + codeInfo + ')' : ''}`, 'success');
+        }
       } catch (e) {
         setStatus(`❌ 오류: ${e.message}`, 'error');
       }
@@ -1236,7 +1305,7 @@ ${listText}
       }
     }
 
-    // === iTunes 30초 미리듣기 정밀 매칭 (US + KR 통합 + 곡별 개별 검색) ===
+    // === iTunes 30초 미리듣기 & 애플뮤직 직통 링크 정밀 매칭 ===
     async function attachItunesPreviewsToTracks(artist, title, tracks) {
       if (!Array.isArray(tracks) || tracks.length === 0) return { connected: 0, total: 0 };
 
@@ -1254,7 +1323,7 @@ ${listText}
       ].filter(Boolean)));
 
       const songPool = [];
-      for (const store of ['&country=US', '&country=KR']) {
+      for (const store of ['&country=KR', '&country=US']) {
         for (const q of queries) {
           const res = await fetchJsonp(
             `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song${store}&limit=50`
@@ -1275,7 +1344,9 @@ ${listText}
             (candNorm.length >= 3 && targetNorm.includes(candNorm));
         });
         if (candidates.length === 0) return null;
-        return candidates.find(c => c.previewUrl) || candidates[0];
+        return candidates.find(c => c.previewUrl && c.trackViewUrl) ||
+          candidates.find(c => c.trackViewUrl) ||
+          candidates[0];
       };
 
       let connected = 0;
@@ -1291,16 +1362,18 @@ ${listText}
           if (!targetNorm) continue;
 
           total++;
-          if (typeof song === 'object' && song.previewUrl) {
+          const hasPreview = typeof song === 'object' && !!song.previewUrl;
+          const hasAppleUrl = typeof song === 'object' && !!song.appleMusicUrl;
+          if (hasPreview && hasAppleUrl) {
             connected++;
             continue;
           }
 
           let matched = pickBestMatch(songPool, targetNorm);
 
-          // 1차 풀에 없으면 곡 제목으로 개별 정밀 검색 (US 우선, KR 보조)
-          if (!matched || !matched.previewUrl) {
-            for (const store of ['&country=US', '&country=KR']) {
+          // 한국 스토어 우선, 글로벌 스토어 보조로 곡별 정밀 검색
+          if (!matched || !matched.previewUrl || !matched.trackViewUrl) {
+            for (const store of ['&country=KR', '&country=US']) {
               const singleRes = await fetchJsonp(
                 `https://itunes.apple.com/search?term=${encodeURIComponent(`${artist} ${cleanSong}`.trim())}&entity=song${store}&limit=10`
               ).catch(() => ({ results: [] }));
@@ -1316,7 +1389,7 @@ ${listText}
 
           if (matched) {
             const pUrl = matched.previewUrl || (typeof song === 'object' ? song.previewUrl : '') || '';
-            const aUrl = matched.trackViewUrl || (typeof song === 'object' ? song.appleMusicUrl : '') || '';
+            const aUrl = matched.trackViewUrl || matched.collectionViewUrl || (typeof song === 'object' ? song.appleMusicUrl : '') || '';
             if (typeof song === 'object' && song !== null) {
               if (pUrl) song.previewUrl = pUrl;
               if (aUrl) song.appleMusicUrl = aUrl;
@@ -1340,22 +1413,65 @@ ${listText}
       if (!album || !album.tracks || album.tracks.length === 0) return;
 
       const contentEl = document.getElementById(`tracks-content-${album.id}`);
-      if (contentEl) contentEl.innerHTML = `<div class="tracklist-empty">🎧 애플뮤직 DB(한국/글로벌)에서 30초 미리듣기를 찾는 중...</div>`;
+      if (contentEl) contentEl.innerHTML = `<div class="tracklist-empty">🎧 애플뮤직 DB에서 30초 미리듣기와 직통 링크를 연결하는 중...</div>`;
 
       const { connected, total } = await attachItunesPreviewsToTracks(album.artist, album.title, album.tracks);
       saveAndRender();
       document.getElementById(`tracks-${album.id}`)?.classList.add('open');
 
       if (connected > 0) {
-        alert(`✅ 총 ${total}곡 중 ${connected}곡에 미리듣기(▶)가 연결되었습니다!`);
+        alert(`✅ 총 ${total}곡 중 ${connected}곡에 미리듣기(▶)와 애플뮤직 직통 링크가 연결되었습니다!`);
       } else {
-        alert(`ℹ️ 애플뮤직 DB에 30초 미리듣기 음원이 등록되지 않은 음반입니다.\n각 곡 오른쪽 🎵 아이콘을 누르면 애플뮤직에서 바로 검색해 들으실 수 있습니다.`);
+        alert(`ℹ️ 애플뮤직 DB에 30초 미리듣기 음원이 등록되지 않은 음반입니다.\n각 곡 오른쪽 🎵 버튼을 누르면 애플뮤직 앱에서 바로 검색됩니다.`);
       }
     }
 
-    // === Discogs API 검색 및 수록곡 파싱 ===
+    // === 아이폰/PC 호환 애플뮤직 열기 ===
+    function openAppleMusicSong(albumId, sideIdx, songIdx) {
+      const album = albums.find(a => String(a.id) === String(albumId));
+      const song = album?.tracks?.[sideIdx]?.songs?.[songIdx];
+      if (!album || !song) return;
+
+      const directUrl = (typeof song === 'object' && song.appleMusicUrl) ? song.appleMusicUrl : '';
+      const rawTitle = (typeof song === 'string' ? song : song.title || '').replace(/^\d+\.\s*/, '').trim();
+      const cleanQuery = `${album.artist} ${rawTitle}`.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+
+      if (directUrl) {
+        // 직통 앨범/트랙 URL이 있으면 iOS Universal Link 및 PC 웹 모두 정확히 열림
+        if (isIOSDevice()) {
+          window.location.href = directUrl;
+        } else {
+          window.open(directUrl, '_blank', 'noopener');
+        }
+        return;
+      }
+
+      // 직통 링크가 없는 경우: iPhone에서는 music:// 딥링크로 애플뮤직 앱 검색창을 직접 호출
+      if (isIOSDevice()) {
+        window.location.href = `music://music.apple.com/kr/search?term=${encodeURIComponent(cleanQuery)}`;
+      } else {
+        window.open(`https://music.apple.com/kr/search?term=${encodeURIComponent(cleanQuery)}`, '_blank', 'noopener');
+      }
+    }
+
+    // === Discogs API 검색 (일반 검색 + 바코드/음반번호 전용 검색) ===
     async function searchDiscogsReleases(query, token) {
-      const url = `https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+      const trimmed = String(query || '').trim();
+      const digitsOnly = trimmed.replace(/[\s-]/g, '');
+      let url = '';
+
+      if (/^barcode:/i.test(trimmed)) {
+        const code = trimmed.replace(/^barcode:/i, '').replace(/[^0-9]/g, '');
+        url = `https://api.discogs.com/database/search?barcode=${encodeURIComponent(code)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+      } else if (/^catno:/i.test(trimmed)) {
+        const cat = trimmed.replace(/^catno:/i, '').trim();
+        url = `https://api.discogs.com/database/search?catno=${encodeURIComponent(cat)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+      } else if (/^\d{8,14}$/.test(digitsOnly)) {
+        url = `https://api.discogs.com/database/search?barcode=${encodeURIComponent(digitsOnly)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+      } else {
+        url = `https://api.discogs.com/database/search?q=${encodeURIComponent(trimmed)}&type=release&per_page=15&token=${encodeURIComponent(token)}`;
+      }
+
       const res = await fetch(url);
       if (res.status === 401) {
         throw new Error('Discogs 토큰이 유효하지 않습니다. [⚙️ 설정]에서 토큰을 확인해 주세요.');
@@ -1365,6 +1481,20 @@ ${listText}
       }
       const data = await res.json();
       return Array.isArray(data.results) ? data.results : [];
+    }
+
+    async function searchDiscogsByCode({ barcode, catno }, token) {
+      if (barcode) {
+        const byBarcode = await searchDiscogsReleases(`barcode:${barcode}`, token);
+        if (byBarcode.length > 0) return byBarcode;
+      }
+      if (catno) {
+        const byCat = await searchDiscogsReleases(`catno:${catno}`, token);
+        if (byCat.length > 0) return byCat;
+        const byQuery = await searchDiscogsReleases(catno, token);
+        if (byQuery.length > 0) return byQuery;
+      }
+      return [];
     }
 
     function formatDiscogsTracklist(rawTracklist, media) {
@@ -1432,7 +1562,11 @@ ${listText}
       const tracks = formatDiscogsTracklist(data.tracklist, media);
       const cover = (Array.isArray(data.images) && data.images[0]?.uri) ? data.images[0].uri : null;
       const year = data.year ? String(data.year) : '';
-      return { tracks, cover, year };
+      const releaseTitle = data.title || '';
+      const releaseArtist = (Array.isArray(data.artists) && data.artists[0]?.name)
+        ? data.artists[0].name.replace(/\s*\(\d+\)$/, '')
+        : '';
+      return { tracks, cover, year, releaseTitle, releaseArtist };
     }
 
     // === iTunes 공식 DB 검색 & 수록곡 처리 ===
@@ -1693,42 +1827,77 @@ ${numberedInput}
       return [];
     }
 
-    // iTunes 우선 조회 -> 실패 시 Discogs 자동 보조 조회 + 미리듣기 연결
-    async function fetchOfficialAlbumData(title, artist, media, year, mustListen, genre, altTitle = '', altArtist = '') {
+    // 바코드/음반번호 우선 조회 -> iTunes 조회 -> Discogs 텍스트 보조 조회
+    async function fetchOfficialAlbumData(title, artist, media, year, mustListen, genre, altTitle = '', altArtist = '', barcode = '', catno = '') {
       let cover = null;
       let tracks = null;
-
-      try {
-        const variants = buildSearchVariants([
-          `${artist} ${title}`,
-          altArtist ? `${altArtist} ${title}` : '',
-          altTitle ? `${artist} ${altTitle}` : '',
-          title,
-          altTitle
-        ]);
-        const targetTitles = [title, altTitle].filter(Boolean);
-        const targetArtists = [artist, altArtist].filter(Boolean);
-
-        const { items, storeParams } = await searchItunesSmart(variants, targetTitles, targetArtists, year);
-        if (items.length > 0) {
-          const best = items[0];
-          cover = best.artworkUrl100 ? best.artworkUrl100.replace('100x100bb', '600x600bb') : null;
-          const rawSongs = await lookupItunesTracksWithRetry(best.collectionId, storeParams);
-          if (rawSongs.length > 0) {
-            const formattedTracks = formatItunesSongs(rawSongs, media);
-            const localized = await localizeTracksToKorean(title, artist, mustListen, genre, formattedTracks, false);
-            await attachItunesPreviewsToTracks(altArtist || artist, altTitle || title, localized.tracks);
-            tracks = localized.tracks;
-          }
-        }
-      } catch (e) {}
+      let matchedTitle = '';
+      let matchedArtist = '';
+      let matchedYear = '';
 
       const discogsToken = localStorage.getItem('discogs_token');
+
+      // 1. 바코드 또는 카탈로그 번호가 인식된 경우 Discogs 정밀 조회 최우선 실행
+      if ((barcode || catno) && discogsToken) {
+        try {
+          const codeMatches = await searchDiscogsByCode({ barcode, catno }, discogsToken);
+          if (codeMatches.length > 0) {
+            const detail = await fetchDiscogsReleaseDetails(codeMatches[0].id, media, discogsToken);
+            if (detail.tracks && detail.tracks.length > 0) {
+              const effTitle = detail.releaseTitle || title;
+              const effArtist = detail.releaseArtist || artist;
+              const localized = await localizeTracksToKorean(effTitle, effArtist, mustListen, genre, detail.tracks, false);
+              await attachItunesPreviewsToTracks(effArtist, effTitle, localized.tracks);
+              tracks = localized.tracks;
+            }
+            if (detail.cover) cover = detail.cover;
+            if (detail.releaseTitle) matchedTitle = detail.releaseTitle;
+            if (detail.releaseArtist) matchedArtist = detail.releaseArtist;
+            if (detail.year) matchedYear = detail.year;
+          }
+        } catch (e) {}
+      }
+
+      // 2. 표지 또는 수록곡이 비어 있으면 iTunes DB 조회
+      const searchTitle = matchedTitle || title;
+      const searchArtist = matchedArtist || artist;
+      if (!cover || !tracks || tracks.length === 0) {
+        try {
+          const variants = buildSearchVariants([
+            `${searchArtist} ${searchTitle}`,
+            altArtist ? `${altArtist} ${searchTitle}` : '',
+            altTitle ? `${searchArtist} ${altTitle}` : '',
+            searchTitle,
+            altTitle
+          ]);
+          const targetTitles = [searchTitle, title, altTitle].filter(Boolean);
+          const targetArtists = [searchArtist, artist, altArtist].filter(Boolean);
+
+          const { items, storeParams } = await searchItunesSmart(variants, targetTitles, targetArtists, matchedYear || year);
+          if (items.length > 0) {
+            const best = items[0];
+            if (!cover && best.artworkUrl100) {
+              cover = best.artworkUrl100.replace('100x100bb', '600x600bb');
+            }
+            if (!tracks || tracks.length === 0) {
+              const rawSongs = await lookupItunesTracksWithRetry(best.collectionId, storeParams);
+              if (rawSongs.length > 0) {
+                const formattedTracks = formatItunesSongs(rawSongs, media);
+                const localized = await localizeTracksToKorean(searchTitle, searchArtist, mustListen, genre, formattedTracks, false);
+                await attachItunesPreviewsToTracks(altArtist || searchArtist, altTitle || searchTitle, localized.tracks);
+                tracks = localized.tracks;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 3. 여전히 수록곡이 없고 Discogs 토큰이 있으면 텍스트 기반 Discogs 보조 조회
       if ((!tracks || tracks.length === 0) && discogsToken) {
         try {
           const dQueries = Array.from(new Set([
-            `${altArtist || artist} ${altTitle || title}`.trim(),
-            `${title}`.trim(),
+            `${altArtist || searchArtist} ${altTitle || searchTitle}`.trim(),
+            `${searchTitle}`.trim(),
             altTitle ? `${altTitle}`.trim() : ''
           ].filter(Boolean)));
 
@@ -1741,8 +1910,8 @@ ${numberedInput}
           if (dResults.length > 0) {
             const detail = await fetchDiscogsReleaseDetails(dResults[0].id, media, discogsToken);
             if (detail.tracks && detail.tracks.length > 0) {
-              const localized = await localizeTracksToKorean(title, artist, mustListen, genre, detail.tracks, false);
-              await attachItunesPreviewsToTracks(altArtist || artist, altTitle || title, localized.tracks);
+              const localized = await localizeTracksToKorean(searchTitle, searchArtist, mustListen, genre, detail.tracks, false);
+              await attachItunesPreviewsToTracks(altArtist || searchArtist, altTitle || searchTitle, localized.tracks);
               tracks = localized.tracks;
             }
             if (!cover && detail.cover) cover = detail.cover;
@@ -1750,7 +1919,7 @@ ${numberedInput}
         } catch (e) {}
       }
 
-      return { cover, tracks };
+      return { cover, tracks, matchedTitle, matchedArtist, matchedYear };
     }
 
     // === 후보 선택 모달 ===
@@ -1758,9 +1927,11 @@ ${numberedInput}
       const album = albums.find(a => String(a.id) === String(id));
       if (!album) return;
       pickerTargetAlbumId = album.id;
-      document.getElementById('pickerSearchInput').value = `${album.artist} ${album.title}`.trim();
+      document.getElementById('pickerSearchInput').value = album.barcode
+        ? album.barcode
+        : (album.catalogNumber ? album.catalogNumber : `${album.artist} ${album.title}`.trim());
       document.getElementById('pickerModal').classList.add('open');
-      switchPickerSource('itunes');
+      switchPickerSource((album.barcode || album.catalogNumber) ? 'discogs' : 'itunes');
     }
 
     function closePickerModal() {
@@ -1793,12 +1964,12 @@ ${numberedInput}
           return;
         }
 
-        listEl.innerHTML = `<div class="picker-status">🌐 Discogs DB에서 LP/음반 판본 검색 중...</div>`;
+        listEl.innerHTML = `<div class="picker-status">🌐 Discogs DB에서 LP/바코드 판본 검색 중...</div>`;
         try {
           const results = await searchDiscogsReleases(queryText, token);
           pickerCandidates = results;
           if (results.length === 0) {
-            listEl.innerHTML = `<div class="picker-status">Discogs 검색 결과가 없습니다.<br/>영문 아티스트명이나 앨범명만 짧게 입력해 검색해 보세요.</div>`;
+            listEl.innerHTML = `<div class="picker-status">Discogs 검색 결과가 없습니다.<br/>영문 아티스트명, 앨범명, 바코드 또는 음반번호(예: DU42214)로 검색해 보세요.</div>`;
             return;
           }
 
@@ -1808,12 +1979,13 @@ ${numberedInput}
             const country = item.country || '';
             const year = item.year || '연도 미상';
             const label = Array.isArray(item.label) && item.label[0] ? item.label[0] : '';
+            const catno = item.catno ? `[${item.catno}]` : '';
             return `
               <button class="picker-item" onclick="selectPickerCandidate(${idx})">
                 <img src="${escapeHtml(thumb)}" alt="표지" onerror="this.src='${FALLBACK_COVER}'" />
                 <div>
                   <div class="picker-item-title">${escapeHtml(item.title || '제목 없음')}</div>
-                  <div class="picker-item-sub">${[year, country, fmt, label].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+                  <div class="picker-item-sub">${[year, country, fmt, label, catno].filter(Boolean).map(escapeHtml).join(' · ')}</div>
                 </div>
               </button>
             `;
@@ -1866,7 +2038,7 @@ ${numberedInput}
       if (!album || !chosen) return;
 
       const listEl = document.getElementById('pickerList');
-      listEl.innerHTML = `<div class="picker-status">💿 수록곡과 30초 미리듣기를 불러오는 중...</div>`;
+      listEl.innerHTML = `<div class="picker-status">💿 수록곡과 미리듣기·애플뮤직 링크를 불러오는 중...</div>`;
 
       try {
         const hasCustomPhoto = typeof album.image === 'string' && album.image.startsWith('data:image/jpeg');
@@ -1884,6 +2056,7 @@ ${numberedInput}
             album.image = newCover;
           }
           if (detail.year && !album.year) album.year = detail.year;
+          if (chosen.catno && !album.catalogNumber) album.catalogNumber = chosen.catno;
         } else {
           const rawSongs = await lookupItunesTracksWithRetry(chosen.collectionId, pickerStoreParams);
           if (rawSongs.length > 0) {
@@ -1920,6 +2093,8 @@ ${numberedInput}
       document.getElementById('editGenre').value = normalizeGenre(album.genre);
       document.getElementById('editYear').value = album.year || '';
       document.getElementById('editRating').value = String(album.rating || 4);
+      document.getElementById('editBarcode').value = album.barcode || '';
+      document.getElementById('editCatalogNo').value = album.catalogNumber || '';
       document.getElementById('editReview').value = album.reviewSummary || '';
       document.getElementById('editMustListen').value = Array.isArray(album.mustListen) ? album.mustListen.join(', ') : '';
       document.getElementById('editCoverFile').value = '';
@@ -1941,6 +2116,8 @@ ${numberedInput}
       album.genre = normalizeGenre(document.getElementById('editGenre').value);
       album.year = document.getElementById('editYear').value.trim();
       album.rating = Math.min(5, Math.max(1, Number(document.getElementById('editRating').value) || 4));
+      album.barcode = document.getElementById('editBarcode').value.replace(/[^0-9]/g, '');
+      album.catalogNumber = document.getElementById('editCatalogNo').value.trim();
       album.reviewSummary = document.getElementById('editReview').value.trim();
       album.mustListen = document.getElementById('editMustListen').value
         .split(',')
@@ -2130,7 +2307,7 @@ ${numberedInput}
       document.getElementById('statsText').innerText = `총 ${filtered.length}종 (합계 ${totalQty}장)`;
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="album-card" style="text-align:center; color:#a1a1aa; padding:34px 16px;">등록된 음반이 없습니다. 위에서 앨범 앞면 사진을 선택해 추가해 보세요!</div>`;
+        listEl.innerHTML = `<div class="album-card" style="text-align:center; color:#a1a1aa; padding:34px 16px;">등록된 음반이 없습니다. 위에서 앨범 앞면 표지나 뒷면 바코드를 선택해 추가해 보세요!</div>`;
         return;
       }
 
@@ -2172,9 +2349,6 @@ ${numberedInput}
                     return ct === nm || ct.includes(nm) || nm.includes(ct);
                   });
                   const previewUrl = typeof song === 'object' ? (song.previewUrl || '') : '';
-                  const appleUrl = (typeof song === 'object' && song.appleMusicUrl)
-                    ? song.appleMusicUrl
-                    : `https://music.apple.com/kr/search?term=${encodeURIComponent(`${album.artist} ${cleanTitle}`)}`;
 
                   return `
                     <div class="song-row">
@@ -2182,7 +2356,7 @@ ${numberedInput}
                       <div class="song-btns">
                         <button class="icon-btn ${isMust ? 'fire-on' : ''}" onclick="toggleMustListenByIndex('${escapeHtml(album.id)}', ${sIdx}, ${tIdx})" title="추천곡 지정">🔥</button>
                         ${previewUrl ? `<button class="icon-btn" onclick="toggleAudioPreview(this, '${escapeHtml(previewUrl)}')" title="30초 미리듣기">▶</button>` : ''}
-                        <a class="icon-btn" href="${escapeHtml(appleUrl)}" target="_blank" rel="noopener" title="애플뮤직에서 열기">🎵</a>
+                        <button class="icon-btn" onclick="openAppleMusicSong('${escapeHtml(album.id)}', ${sIdx}, ${tIdx})" title="애플뮤직에서 열기">🎵</button>
                       </div>
                     </div>
                   `;
@@ -2200,6 +2374,7 @@ ${numberedInput}
                   <span class="badge-media">${escapeHtml(album.media || 'LP')}</span>
                   <span class="album-title">${escapeHtml(album.title)}</span>
                   <span class="badge-genre">${escapeHtml(normalizeGenre(album.genre))}</span>
+                  ${album.catalogNumber ? `<span class="badge-catno">${escapeHtml(album.catalogNumber)}</span>` : ''}
                 </div>
                 <div class="album-meta">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
                 <div class="album-rating">${stars} (${rating}/5)</div>
