@@ -11,10 +11,9 @@
       const c = document.createElement('canvas');
       c.width = 180; c.height = 180;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#121212';
+      ctx.fillStyle = '#0d0d10';
       ctx.fillRect(0, 0, 180, 180);
 
-      // LP 음반 본체
       ctx.beginPath();
       ctx.arc(90, 90, 74, 0, Math.PI * 2);
       ctx.fillStyle = '#18181b';
@@ -23,7 +22,6 @@
       ctx.strokeStyle = '#3f3f46';
       ctx.stroke();
 
-      // 바이닐 빛 반사 효과
       ctx.save();
       ctx.beginPath();
       ctx.arc(90, 90, 72, 0, Math.PI * 2);
@@ -37,7 +35,6 @@
       ctx.fillRect(0, 0, 180, 180);
       ctx.restore();
 
-      // 소리골 라인
       ctx.strokeStyle = 'rgba(255,255,255,0.11)';
       ctx.lineWidth = 1;
       [63, 55, 47, 39].forEach(r => {
@@ -46,7 +43,6 @@
         ctx.stroke();
       });
 
-      // 중앙 골드 라벨 & 스핀들 홀
       ctx.beginPath();
       ctx.arc(90, 90, 27, 0, Math.PI * 2);
       ctx.fillStyle = '#f59e0b';
@@ -68,42 +64,47 @@
   </script>
   <style>
     :root {
-      --bg: #121212;
-      --card: #18181b;
-      --border: #27272a;
+      --bg: #0c0c0f;
+      --surface: #151519;
+      --surface-elevated: #1c1c22;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
       --text: #f4f4f5;
-      --muted: #a1a1aa;
+      --muted: #9ca3af;
       --amber: #f59e0b;
       --blue: #2563eb;
       --green: #16a34a;
-      --red: #dc2626;
+      --red: #ef4444;
       --neon-mint: #00f5d4;
       --neon-cyan: #38bdf8;
+      --ambient-rgb: 0, 245, 212;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 12px 14px 56px;
+      padding: 14px 16px 60px;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-      line-height: 1.45;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
     }
-    .container { max-width: 960px; margin: 0 auto; }
+    .container { max-width: 1120px; margin: 0 auto; }
 
     /* 네온 글로우 & LP 반사광 애니메이션 */
     @keyframes neonPulse {
       0%, 100% {
         box-shadow:
-          0 0 11px rgba(0, 245, 212, 0.42),
-          0 0 24px rgba(56, 189, 248, 0.22),
-          0 16px 36px rgba(0, 0, 0, 0.88);
+          0 0 14px rgba(var(--ambient-rgb), 0.45),
+          0 0 30px rgba(var(--ambient-rgb), 0.2),
+          0 18px 40px rgba(0, 0, 0, 0.88);
       }
       50% {
         box-shadow:
-          0 0 18px rgba(0, 245, 212, 0.65),
-          0 0 34px rgba(56, 189, 248, 0.34),
-          0 18px 42px rgba(0, 0, 0, 0.92);
+          0 0 22px rgba(var(--ambient-rgb), 0.68),
+          0 0 42px rgba(var(--ambient-rgb), 0.32),
+          0 20px 46px rgba(0, 0, 0, 0.92);
       }
     }
     @keyframes vinylGleam {
@@ -158,29 +159,35 @@
       animation: vinylGleam 4.2s ease-in-out infinite;
     }
 
-    /* 상단 헤더 & 형광 네온 타이틀 */
+    /* 상단 통합 네비게이션 & 액션 헤더 */
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 11px;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
     .header h1 {
       margin: 0;
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 900;
-      letter-spacing: -0.4px;
+      letter-spacing: -0.5px;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
     }
     .neon-title-text {
       background: linear-gradient(95deg, #00f5d4 0%, #38bdf8 52%, #a3e635 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 10px rgba(0, 245, 212, 0.34));
+      filter: drop-shadow(0 0 12px rgba(0, 245, 212, 0.28));
     }
     .header-actions {
       display: flex;
@@ -192,68 +199,85 @@
     .sync-badge {
       font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 9px;
+      padding: 5px 10px;
       border-radius: 999px;
-      background: #27272a;
+      background: var(--surface);
       color: #d4d4d8;
-      border: 1px solid #3f3f46;
+      border: 1px solid var(--border);
       white-space: nowrap;
     }
     .sync-badge.synced {
-      background: rgba(22, 163, 74, 0.16);
+      background: rgba(22, 163, 74, 0.14);
       color: #4ade80;
-      border-color: rgba(74, 222, 128, 0.35);
+      border-color: rgba(74, 222, 128, 0.32);
     }
     .sync-badge.syncing {
-      background: rgba(245, 158, 11, 0.16);
+      background: rgba(245, 158, 11, 0.14);
       color: #fbbf24;
-      border-color: rgba(251, 191, 36, 0.35);
+      border-color: rgba(251, 191, 36, 0.32);
     }
+
+    /* 버튼 스타일 통일 */
     .btn {
-      background: #27272a;
+      background: var(--surface-elevated);
       color: var(--text);
-      border: 1px solid #3f3f46;
-      padding: 6px 10px;
-      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      padding: 6px 11px;
+      border-radius: 9px;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s;
+      transition: all 0.16s ease;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    .btn:hover { background: #323238; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:hover { background: #26262f; border-color: rgba(255,255,255,0.25); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
     .btn-primary:hover { background: #1d4ed8; }
-    .btn-danger { color: #f87171; border-color: rgba(248,113,113,0.3); }
-    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: #d4d4d8;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.06); color: #fff; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.2); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
 
     /* 설정 패널 */
     .settings-card {
-      background: var(--card);
-      border: 1px solid var(--border);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
     .hidden { display: none !important; }
-    .form-group { margin-bottom: 11px; }
-    .form-group label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
     .form-hint { font-size: 11.5px; color: #71717a; margin-top: 4px; }
     .form-hint a { color: #93c5fd; text-decoration: none; }
     .input, .select, .textarea {
       width: 100%;
-      background: #121212;
+      background: #0d0d10;
       color: var(--text);
-      border: 1px solid #3f3f46;
-      border-radius: 8px;
-      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 9px 11px;
       font-size: 13.5px;
       font-family: inherit;
     }
     .input:focus, .select:focus, .textarea:focus {
       outline: none;
-      border-color: var(--amber);
+      border-color: var(--neon-mint);
     }
     .checkbox-label {
       display: inline-flex;
@@ -265,22 +289,62 @@
       user-select: none;
     }
 
-    /* 컴팩트 아이콘 등록 툴바 */
-    .quick-add-bar {
+    /* 컴팩트 컨트롤 & 등록 툴바 */
+    .control-deck {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .deck-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: var(--card);
+      flex-wrap: wrap;
+    }
+    .view-switcher {
+      display: inline-flex;
+      background: #0d0d10;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 7px 10px;
-      margin-bottom: 10px;
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .view-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .view-btn:hover { color: #fff; }
+    .view-btn.active {
+      background: var(--surface-elevated);
+      color: var(--neon-mint);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+
+    /* 등록 액션 그룹 (포맷 세그먼트 + 표지/바코드 스캔) */
+    .register-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
     }
     .format-segment {
       display: inline-flex;
-      background: #121212;
-      border: 1px solid #2e2e34;
+      background: #0d0d10;
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 2px;
       gap: 2px;
@@ -290,8 +354,8 @@
       color: var(--muted);
       border: none;
       border-radius: 6px;
-      padding: 5px 11px;
-      font-size: 12px;
+      padding: 4px 9px;
+      font-size: 11.5px;
       font-weight: 800;
       cursor: pointer;
       transition: 0.15s;
@@ -300,22 +364,17 @@
       color: #111;
       background: var(--amber);
     }
-    .scan-icon-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
     .scan-icon-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 5px;
-      height: 34px;
+      height: 31px;
       padding: 0 11px;
       border-radius: 8px;
-      border: 1px solid #3f3f46;
-      background: #232329;
-      color: #f4f4f5;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -325,26 +384,83 @@
     }
     .scan-icon-btn:hover {
       border-color: var(--amber);
-      background: #2c2c34;
+      background: rgba(245, 158, 11, 0.22);
     }
     .scan-icon-btn.barcode-btn {
-      border-color: #334155;
-      background: #172033;
-      color: #93c5fd;
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
     }
     .scan-icon-btn.barcode-btn:hover {
-      border-color: #60a5fa;
-      background: #1e293b;
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.22);
     }
     .scan-icon-btn svg {
-      width: 17px;
-      height: 17px;
+      width: 15px;
+      height: 15px;
       flex-shrink: 0;
     }
+
+    /* 필터 바 */
+    .deck-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    .filter-scroll-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      flex: 1;
+    }
+    .filter-scroll-row::-webkit-scrollbar { display: none; }
+    .filter-divider {
+      width: 1px;
+      height: 15px;
+      background: var(--border-strong);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+    .pill {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+    .pill:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .pill.active-media {
+      background: #f4f4f5;
+      color: #121212;
+    }
+    .pill.active-genre {
+      background: rgba(37, 99, 235, 0.24);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+    .stats-text {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      padding-left: 6px;
+    }
+
     .status-msg {
-      margin-bottom: 10px;
-      padding: 8px 12px;
-      border-radius: 9px;
+      margin-bottom: 12px;
+      padding: 9px 13px;
+      border-radius: 10px;
       background: rgba(245, 158, 11, 0.12);
       border: 1px solid rgba(251, 191, 36, 0.3);
       font-size: 12.5px;
@@ -362,285 +478,22 @@
       color: #4ade80;
     }
 
-    /* 뷰 전환 & 필터 바 */
-    .view-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .view-switcher {
-      display: inline-flex;
-      background: #18181b;
-      border: 1px solid #323238;
-      border-radius: 9px;
-      padding: 3px;
-      gap: 2px;
-    }
-    .view-btn {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s;
-      white-space: nowrap;
-    }
-    .view-btn:hover { color: #fff; }
-    .view-btn.active {
-      background: var(--amber);
-      color: #111;
-    }
-    .stats-text {
-      font-size: 12.5px;
-      color: var(--muted);
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .filter-scroll-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      overflow-x: auto;
-      white-space: nowrap;
-      padding-bottom: 4px;
-      margin-bottom: 8px;
-      scrollbar-width: none;
-    }
-    .filter-scroll-row::-webkit-scrollbar { display: none; }
-    .filter-divider {
-      width: 1px;
-      height: 16px;
-      background: #323238;
-      margin: 0 3px;
-      flex-shrink: 0;
-    }
-    .pill {
-      background: #1e1e22;
-      color: #d4d4d8;
-      border: 1px solid #323238;
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .pill.active-media {
-      background: #f4f4f5;
-      color: #121212;
-      border-color: #f4f4f5;
-    }
-    .pill.active-genre {
-      background: var(--blue);
-      color: #fff;
-      border-color: var(--blue);
-    }
-
-    /* 1. 리스트 뷰 카드 & LP 슬리브 */
-    .album-list { display: flex; flex-direction: column; gap: 12px; }
-    .album-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .album-card:hover { border-color: #3f3f46; }
-    .album-card.is-selected {
-      border-color: rgba(0, 245, 212, 0.45);
-    }
-    .album-main {
-      display: flex;
-      gap: 14px;
-      align-items: flex-start;
-      cursor: pointer;
-      user-select: none;
-    }
-    .list-cover-wrap {
-      position: relative;
-      width: 96px;
-      height: 96px;
-      margin-right: 34px;
-      flex-shrink: 0;
-    }
-    .list-cover-wrap .vinyl-disc {
-      transform: translateX(38%);
-    }
-    .album-card:hover .list-cover-wrap .vinyl-disc,
-    .album-card.is-selected .list-cover-wrap .vinyl-disc {
-      transform: translateX(46%);
-    }
-    .album-cover {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      height: 100%;
-      border-radius: 10px;
-      object-fit: cover;
-      background: #27272a;
-      display: block;
-      border: 1px solid #3f3f46;
-      box-shadow: 4px 0 12px rgba(0, 0, 0, 0.78);
-      transition: border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-    .album-card.is-selected .album-cover {
-      border-color: rgba(0, 245, 212, 0.78);
-      animation: neonPulse 3.2s ease-in-out infinite;
-    }
-    .album-info { flex: 1; min-width: 0; }
-    .album-title-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 3px;
-    }
-    .badge-media {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 1px 6px;
-      border-radius: 5px;
-    }
-    .album-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: #fff;
-      word-break: keep-all;
-    }
-    .badge-genre {
-      background: #1d4ed8;
-      color: #dbeafe;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 1px 7px;
-      border-radius: 5px;
-    }
-    .badge-catno {
-      background: #27272a;
-      color: #a1a1aa;
-      border: 1px solid #3f3f46;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-    .album-meta {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
-    .album-rating {
-      font-size: 13.5px;
-      color: var(--amber);
-      font-weight: 700;
-      letter-spacing: 1px;
-      margin-bottom: 4px;
-    }
-    .album-review {
-      font-size: 12px;
-      color: #d4d4d8;
-      margin: 3px 0 5px;
-      line-height: 1.4;
-    }
-    .album-must {
-      font-size: 12.5px;
-      color: #f87171;
-      font-weight: 600;
-      margin-bottom: 2px;
-      word-break: keep-all;
-    }
-    .album-side-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-
-    /* 2. 커버 전용 그리드 뷰 */
-    .cover-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-      gap: 12px;
-    }
-    .cover-tile {
-      position: relative;
-      aspect-ratio: 1 / 1;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #18181b;
-      border: 1px solid #2e2e34;
-      cursor: pointer;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-    }
-    .cover-tile:hover {
-      transform: translateY(-3px) scale(1.015);
-      border-color: rgba(0, 245, 212, 0.72);
-      box-shadow: 0 0 18px rgba(0, 245, 212, 0.35), 0 12px 24px rgba(0, 0, 0, 0.65);
-    }
-    .cover-tile img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .cover-tile-badge {
-      position: absolute;
-      top: 7px;
-      left: 7px;
-      background: rgba(18, 18, 18, 0.78);
-      backdrop-filter: blur(4px);
-      color: #fbbf24;
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      font-size: 10px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 5px;
-    }
-    .cover-tile-overlay {
-      position: absolute;
-      inset: auto 0 0 0;
-      padding: 22px 9px 8px;
-      background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 65%, transparent 100%);
-      opacity: 0;
-      transition: opacity 0.18s ease;
-    }
-    .cover-tile:hover .cover-tile-overlay { opacity: 1; }
-    .cover-tile-title {
-      font-size: 12px;
-      font-weight: 800;
-      color: #fff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .cover-tile-artist {
-      font-size: 11px;
-      color: #d4d4d8;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* 3. 아이팟 커버플로우 (60fps 물리 관성 3D 주크박스 + 반쯤 나오는 LP & 네온 글로우) */
+    /* 1. 커버플로우 & Split Showcase (좌우 분할 쇼케이스) */
     .cf-wrapper {
-      background: radial-gradient(ellipse at center, #222228 0%, #121215 74%);
-      border: 1px solid #27272a;
-      border-radius: 16px;
-      padding: 16px 10px 14px;
-      margin-bottom: 12px;
+      position: relative;
+      background:
+        radial-gradient(ellipse 65% 58% at 50% 42%, rgba(var(--ambient-rgb), 0.18) 0%, transparent 72%),
+        linear-gradient(180deg, #17171d 0%, #101014 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 18px 10px 14px;
+      margin-bottom: 14px;
       overflow: hidden;
+      transition: background 0.6s ease;
     }
     .cf-stage {
       position: relative;
-      height: 238px;
+      height: 235px;
       perspective: 1050px;
       transform-style: preserve-3d;
       display: flex;
@@ -655,18 +508,14 @@
     .cf-stage:active { cursor: grabbing; }
     .cf-item {
       position: absolute;
-      width: 170px;
-      height: 170px;
+      width: 172px;
+      height: 172px;
       border-radius: 10px;
-      -webkit-box-reflect: below 5px linear-gradient(transparent 64%, rgba(0, 0, 0, 0.35));
+      -webkit-box-reflect: below 6px linear-gradient(transparent 66%, rgba(0, 0, 0, 0.32));
       will-change: transform, opacity;
     }
-    .cf-item .vinyl-disc {
-      transform: translateX(0%);
-    }
-    .cf-item.is-center .vinyl-disc {
-      transform: translateX(46%);
-    }
+    .cf-item .vinyl-disc { transform: translateX(0%); }
+    .cf-item.is-center .vinyl-disc { transform: translateX(46%); }
     .cf-item img {
       position: relative;
       z-index: 2;
@@ -677,12 +526,12 @@
       display: block;
       pointer-events: none;
       -webkit-user-drag: none;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.15);
       box-shadow: 5px 12px 28px rgba(0, 0, 0, 0.78);
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .cf-item.is-center img {
-      border: 1.5px solid rgba(0, 245, 212, 0.8);
+      border: 1.5px solid rgba(var(--ambient-rgb), 0.85);
       animation: neonPulse 3.2s ease-in-out infinite;
     }
     .cf-controls {
@@ -690,82 +539,286 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      max-width: 420px;
-      margin: 4px auto 10px;
+      max-width: 440px;
+      margin: 6px auto 2px;
       padding: 0 8px;
     }
     .cf-nav-btn {
-      background: #27272a;
+      background: rgba(255, 255, 255, 0.07);
       color: #f4f4f5;
-      border: 1px solid #3f3f46;
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
       width: 28px;
       height: 28px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 11px;
       cursor: pointer;
       flex-shrink: 0;
+      transition: 0.15s;
     }
-    .cf-nav-btn:hover { background: #3f3f46; }
+    .cf-nav-btn:hover { background: rgba(255, 255, 255, 0.15); }
     .cf-slider {
       flex: 1;
-      accent-color: #00f5d4;
+      accent-color: var(--neon-mint);
       cursor: pointer;
     }
     .cf-counter {
       font-size: 11.5px;
       color: var(--muted);
       font-weight: 700;
-      min-width: 40px;
+      min-width: 42px;
       text-align: right;
     }
-    .cf-caption {
-      text-align: center;
-      padding: 0 8px;
+
+    /* 하단 좌우 2단 분할 쇼케이스 그리드 */
+    .showcase-split {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 14px;
+      align-items: start;
     }
-    .cf-caption-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: #fff;
-      margin-bottom: 2px;
-    }
-    .cf-caption-sub {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
-    .cf-caption-rating {
-      font-size: 13.5px;
-      color: var(--amber);
-      font-weight: 700;
-      margin-bottom: 3px;
-    }
-    .cf-caption-review {
-      font-size: 12px;
-      color: #d4d4d8;
-      max-width: 560px;
-      margin: 0 auto 4px;
-    }
-    .cf-caption-must {
-      font-size: 12.5px;
-      color: #f87171;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-    .cf-caption-actions {
+    .showcase-info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .showcase-badges {
+      display: flex;
+      align-items: center;
       gap: 6px;
       flex-wrap: wrap;
     }
+    .showcase-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.28;
+      letter-spacing: -0.3px;
+      word-break: keep-all;
+    }
+    .showcase-artist {
+      font-size: 14px;
+      color: #d4d4d8;
+      font-weight: 500;
+    }
+    .showcase-rating-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .showcase-stars {
+      font-size: 15px;
+      color: var(--amber);
+      letter-spacing: 1px;
+    }
+    .showcase-score {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .showcase-review-box {
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 3px solid var(--neon-mint);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #e4e4e7;
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+    .showcase-must-box {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: #fca5a5;
+      font-weight: 600;
+    }
+    .showcase-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 4px;
+    }
+    .showcase-tracks-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
 
-    /* 수록곡 펼침 영역 */
+    /* 공통 배지 & 텍스트 */
+    .badge-media {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .badge-genre {
+      background: rgba(37, 99, 235, 0.25);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .badge-catno {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* 2. 커버 전용 그리드 뷰 */
+    .cover-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+    .cover-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .cover-tile:hover {
+      transform: translateY(-4px) scale(1.015);
+      border-color: rgba(0, 245, 212, 0.72);
+      box-shadow: 0 0 20px rgba(0, 245, 212, 0.3), 0 14px 28px rgba(0, 0, 0, 0.7);
+    }
+    .cover-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cover-tile-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(12, 12, 15, 0.78);
+      backdrop-filter: blur(6px);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .cover-tile-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 26px 10px 10px;
+      background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.5) 65%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .cover-tile:hover .cover-tile-overlay { opacity: 1; }
+    .cover-tile-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cover-tile-artist {
+      font-size: 11.5px;
+      color: #d4d4d8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 3. 리스트 뷰 카드 & LP 슬리브 */
+    .album-list { display: flex; flex-direction: column; gap: 12px; }
+    .album-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 15px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .album-card:hover { border-color: var(--border-strong); }
+    .album-card.is-selected { border-color: rgba(0, 245, 212, 0.45); }
+    .album-main {
+      display: flex;
+      gap: 15px;
+      align-items: flex-start;
+      cursor: pointer;
+      user-select: none;
+    }
+    .list-cover-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin-right: 36px;
+      flex-shrink: 0;
+    }
+    .list-cover-wrap .vinyl-disc { transform: translateX(38%); }
+    .album-card:hover .list-cover-wrap .vinyl-disc,
+    .album-card.is-selected .list-cover-wrap .vinyl-disc { transform: translateX(46%); }
+    .album-cover {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #27272a;
+      display: block;
+      border: 1px solid var(--border-strong);
+      box-shadow: 4px 0 12px rgba(0, 0, 0, 0.78);
+    }
+    .album-card.is-selected .album-cover {
+      border-color: rgba(0, 245, 212, 0.78);
+      animation: neonPulse 3.2s ease-in-out infinite;
+    }
+    .album-info { flex: 1; min-width: 0; }
+    .album-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .album-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #fff;
+      word-break: keep-all;
+    }
+    .album-meta { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .album-rating { font-size: 13.5px; color: var(--amber); font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
+    .album-review { font-size: 12.5px; color: #d4d4d8; margin: 3px 0 5px; line-height: 1.45; }
+    .album-must { font-size: 12.5px; color: #fca5a5; font-weight: 600; word-break: keep-all; }
+    .album-side-actions { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+
+    /* 수록곡 패널 */
     .tracks-panel {
       display: none;
-      margin-top: 12px;
-      padding-top: 12px;
+      margin-top: 14px;
+      padding-top: 14px;
       border-top: 1px solid var(--border);
     }
     .tracks-panel.open { display: block; }
@@ -774,13 +827,21 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 10px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
     .tracks-header-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #e4e4e7;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #f4f4f5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tracks-legend {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
     }
     .tracks-header-btns {
       display: flex;
@@ -789,32 +850,36 @@
     }
     .sides-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
     }
     .side-box {
-      background: #141417;
-      border: 1px solid #27272a;
-      border-radius: 10px;
-      padding: 10px 12px;
+      background: #101014;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
     }
     .side-title {
       font-size: 12px;
       font-weight: 800;
-      color: #93c5fd;
-      margin-bottom: 6px;
-      padding-bottom: 5px;
-      border-bottom: 1px solid #27272a;
+      color: #7dd3fc;
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      letter-spacing: 0.3px;
     }
     .song-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 5px 0;
+      padding: 6px 4px;
       border-bottom: 1px solid rgba(255,255,255,0.04);
-      font-size: 12.5px;
+      font-size: 13px;
+      border-radius: 6px;
+      transition: background 0.12s;
     }
+    .song-row:hover { background: rgba(255, 255, 255, 0.03); }
     .song-row:last-child { border-bottom: none; }
     .song-name {
       flex: 1;
@@ -832,23 +897,24 @@
       flex-shrink: 0;
     }
     .icon-btn {
-      background: #232329;
-      border: 1px solid #32323a;
-      color: #a1a1aa;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--muted);
       border-radius: 6px;
-      width: 27px;
-      height: 25px;
+      width: 28px;
+      height: 26px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-size: 12px;
       cursor: pointer;
       text-decoration: none;
+      transition: 0.15s;
     }
-    .icon-btn:hover { background: #32323a; color: #fff; }
-    .icon-btn:disabled { opacity: 0.6; cursor: wait; }
+    .icon-btn:hover { background: #2c2c35; color: #fff; border-color: var(--border-strong); }
+    .icon-btn:disabled { opacity: 0.5; cursor: wait; }
     .icon-btn.fire-on {
-      background: rgba(220, 38, 38, 0.22);
+      background: rgba(239, 68, 68, 0.2);
       border-color: rgba(248, 113, 113, 0.5);
       color: #f87171;
     }
@@ -859,9 +925,9 @@
     }
     .tracklist-empty {
       text-align: center;
-      padding: 16px;
+      padding: 22px 14px;
       color: var(--muted);
-      font-size: 12.5px;
+      font-size: 13px;
     }
 
     /* 모달 공통 */
@@ -869,7 +935,8 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
       z-index: 1000;
       padding: 16px;
       overflow-y: auto;
@@ -878,22 +945,23 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #18181b;
-      border: 1px solid #3f3f46;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: 16px;
       width: 100%;
-      max-width: 540px;
-      padding: 18px;
+      max-width: 560px;
+      padding: 20px;
       max-height: 90vh;
       overflow-y: auto;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.85);
     }
     .modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
-    .modal-header h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .modal-header h3 { margin: 0; font-size: 16.5px; font-weight: 800; }
     .modal-close {
       background: none;
       border: none;
@@ -913,10 +981,10 @@
       margin-bottom: 10px;
     }
     .source-tab {
-      background: #121212;
+      background: #0d0d10;
       color: var(--muted);
-      border: 1px solid #32323a;
-      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
       padding: 8px 10px;
       font-size: 12.5px;
       font-weight: 700;
@@ -945,14 +1013,14 @@
       gap: 12px;
       width: 100%;
       text-align: left;
-      background: #202025;
-      border: 1px solid #32323a;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px;
+      padding: 10px;
       color: var(--text);
       cursor: pointer;
     }
-    .picker-item:hover { border-color: var(--amber); background: #27272e; }
+    .picker-item:hover { border-color: var(--amber); background: #25252e; }
     .picker-item img {
       width: 52px;
       height: 52px;
@@ -965,10 +1033,17 @@
     .picker-status { text-align: center; padding: 24px 10px; color: var(--muted); font-size: 13.5px; }
     .picker-status a { color: #93c5fd; }
 
+    /* 반응형 (태블릿/모바일) */
+    @media (max-width: 860px) {
+      .showcase-split {
+        grid-template-columns: 1fr;
+      }
+    }
     @media (max-width: 600px) {
       body { padding: 10px 12px 50px; }
-      .header h1 { font-size: 20px; }
+      .header h1 { font-size: 19px; }
       .hide-mobile { display: none; }
+      .register-group { width: 100%; justify-content: space-between; margin-left: 0; }
       .list-cover-wrap { width: 82px; height: 82px; margin-right: 28px; }
       .album-title { font-size: 15px; }
       .grid-2 { grid-template-columns: 1fr; }
@@ -982,12 +1057,14 @@
   <div class="container">
     <!-- 상단 헤더 -->
     <div class="header">
-      <h1><span>🎵</span><span class="neon-title-text">내 음반 컬렉션</span></h1>
+      <div class="header-left">
+        <h1><span>🎵</span><span class="neon-title-text">내 음반 컬렉션</span></h1>
+      </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge">로컬 저장</span>
-        <button class="btn" onclick="pullFromSheet(true)" title="구글 시트에서 다시 불러오기">🔄</button>
-        <button id="reRateBtn" class="btn" onclick="reRateAllAlbums()" title="평론가 기준 일괄채점">🤖 <span class="hide-mobile">평론 일괄채점</span></button>
-        <button class="btn" onclick="toggleSettings()" title="설정">⚙️</button>
+        <button class="btn btn-ghost" onclick="pullFromSheet(true)" title="구글 시트에서 다시 불러오기">🔄</button>
+        <button id="reRateBtn" class="btn btn-ghost" onclick="reRateAllAlbums()" title="평론가 기준 일괄채점">🤖 <span class="hide-mobile">평론 일괄채점</span></button>
+        <button class="btn btn-ghost" onclick="toggleSettings()" title="설정">⚙️</button>
       </div>
     </div>
 
@@ -1020,65 +1097,66 @@
       </div>
     </div>
 
-    <!-- 슬림 아이콘 등록 바 (카메라 / 바코드) -->
-    <div class="quick-add-bar">
-      <div class="format-segment">
-        <button class="media-tab active" data-media="LP" onclick="selectUploadMedia('LP')">LP</button>
-        <button class="media-tab" data-media="CD" onclick="selectUploadMedia('CD')">CD</button>
-        <button class="media-tab" data-media="TAPE" onclick="selectUploadMedia('TAPE')">TAPE</button>
+    <!-- 통합 컨트롤 & 등록 덱 -->
+    <div class="control-deck">
+      <div class="deck-top">
+        <div class="view-switcher">
+          <button class="view-btn active" data-view-mode="coverflow" onclick="setViewMode('coverflow')">💿 커버플로우</button>
+          <button class="view-btn" data-view-mode="grid" onclick="setViewMode('grid')">🖼️ 커버</button>
+          <button class="view-btn" data-view-mode="list" onclick="setViewMode('list')">📋 리스트</button>
+        </div>
+
+        <div class="register-group">
+          <div class="format-segment" title="새로 등록할 음반 포맷 선택">
+            <button class="media-tab active" data-media="LP" onclick="selectUploadMedia('LP')">LP</button>
+            <button class="media-tab" data-media="CD" onclick="selectUploadMedia('CD')">CD</button>
+            <button class="media-tab" data-media="TAPE" onclick="selectUploadMedia('TAPE')">TAPE</button>
+          </div>
+          <label class="scan-icon-btn" for="albumFileInput" title="앞면 표지 찍기 / 선택">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span>표지 등록</span>
+          </label>
+          <label class="scan-icon-btn barcode-btn" for="barcodeFileInput" title="뒷면 바코드·음반번호 찍기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M7 5v14"></path>
+              <path d="M10 5v14"></path>
+              <path d="M14 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>바코드</span>
+          </label>
+        </div>
+        <input id="albumFileInput" type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'front')" />
+        <input id="barcodeFileInput" type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'back')" />
       </div>
-      <div class="scan-icon-group">
-        <label class="scan-icon-btn" for="albumFileInput" title="앞면 표지 찍기 / 선택">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-            <circle cx="12" cy="13" r="4"></circle>
-          </svg>
-          <span>표지</span>
-        </label>
-        <label class="scan-icon-btn barcode-btn" for="barcodeFileInput" title="뒷면 바코드·음반번호 찍기">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 5v14"></path>
-            <path d="M7 5v14"></path>
-            <path d="M10 5v14"></path>
-            <path d="M14 5v14"></path>
-            <path d="M17 5v14"></path>
-            <path d="M21 5v14"></path>
-          </svg>
-          <span>바코드</span>
-        </label>
+
+      <div class="deck-bottom">
+        <div class="filter-scroll-row" id="genrePills">
+          <button class="pill active-media" data-filter-media="ALL" onclick="setMediaFilter('ALL')">전체</button>
+          <button class="pill" data-filter-media="LP" onclick="setMediaFilter('LP')">LP</button>
+          <button class="pill" data-filter-media="CD" onclick="setMediaFilter('CD')">CD</button>
+          <button class="pill" data-filter-media="TAPE" onclick="setMediaFilter('TAPE')">TAPE</button>
+          <span class="filter-divider"></span>
+          <button class="pill active-genre" data-filter-genre="ALL" onclick="setGenreFilter('ALL')">전체 장르</button>
+          <button class="pill" data-filter-genre="JAZZ" onclick="setGenreFilter('JAZZ')">JAZZ</button>
+          <button class="pill" data-filter-genre="POP" onclick="setGenreFilter('POP')">POP</button>
+          <button class="pill" data-filter-genre="K-POP" onclick="setGenreFilter('K-POP')">K-POP</button>
+          <button class="pill" data-filter-genre="ROCK" onclick="setGenreFilter('ROCK')">ROCK</button>
+          <button class="pill" data-filter-genre="CLASSICAL" onclick="setGenreFilter('CLASSICAL')">CLASSICAL</button>
+          <button class="pill" data-filter-genre="OST" onclick="setGenreFilter('OST')">OST</button>
+          <button class="pill" data-filter-genre="INDIE" onclick="setGenreFilter('INDIE')">INDIE</button>
+          <button class="pill" data-filter-genre="기타" onclick="setGenreFilter('기타')">기타</button>
+        </div>
+        <div id="statsText" class="stats-text">총 0종 (0장)</div>
       </div>
-      <input id="albumFileInput" type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'front')" />
-      <input id="barcodeFileInput" type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'back')" />
     </div>
+
     <div id="uploadStatus" class="status-msg hidden"></div>
-
-    <!-- 보기 전환 (커버플로우 / 커버 / 리스트 순) & 총 개수 -->
-    <div class="view-top-row">
-      <div class="view-switcher">
-        <button class="view-btn active" data-view-mode="coverflow" onclick="setViewMode('coverflow')">💿 커버플로우</button>
-        <button class="view-btn" data-view-mode="grid" onclick="setViewMode('grid')">🖼️ 커버</button>
-        <button class="view-btn" data-view-mode="list" onclick="setViewMode('list')">📋 리스트</button>
-      </div>
-      <div id="statsText" class="stats-text">총 0종 (0장)</div>
-    </div>
-
-    <!-- 포맷 & 장르 가로 1줄 필터 -->
-    <div class="filter-scroll-row" id="genrePills">
-      <button class="pill active-media" data-filter-media="ALL" onclick="setMediaFilter('ALL')">전체</button>
-      <button class="pill" data-filter-media="LP" onclick="setMediaFilter('LP')">LP</button>
-      <button class="pill" data-filter-media="CD" onclick="setMediaFilter('CD')">CD</button>
-      <button class="pill" data-filter-media="TAPE" onclick="setMediaFilter('TAPE')">TAPE</button>
-      <span class="filter-divider"></span>
-      <button class="pill active-genre" data-filter-genre="ALL" onclick="setGenreFilter('ALL')">전체 장르</button>
-      <button class="pill" data-filter-genre="JAZZ" onclick="setGenreFilter('JAZZ')">JAZZ</button>
-      <button class="pill" data-filter-genre="POP" onclick="setGenreFilter('POP')">POP</button>
-      <button class="pill" data-filter-genre="K-POP" onclick="setGenreFilter('K-POP')">K-POP</button>
-      <button class="pill" data-filter-genre="ROCK" onclick="setGenreFilter('ROCK')">ROCK</button>
-      <button class="pill" data-filter-genre="CLASSICAL" onclick="setGenreFilter('CLASSICAL')">CLASSICAL</button>
-      <button class="pill" data-filter-genre="OST" onclick="setGenreFilter('OST')">OST</button>
-      <button class="pill" data-filter-genre="INDIE" onclick="setGenreFilter('INDIE')">INDIE</button>
-      <button class="pill" data-filter-genre="기타" onclick="setGenreFilter('기타')">기타</button>
-    </div>
 
     <!-- 음반 목록 영역 (커버플로우 / 커버 / 리스트) -->
     <div id="albumList" class="album-list"></div>
@@ -1086,7 +1164,7 @@
 
   <!-- 커버 클릭 상세 모달 (커버 보기 모드용) -->
   <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeDetailModal()">
-    <div class="modal-box" style="max-width:640px;">
+    <div class="modal-box" style="max-width:660px;">
       <div class="modal-header">
         <h3>💿 음반 상세 정보</h3>
         <button class="modal-close" onclick="closeDetailModal()">✕</button>
@@ -1095,7 +1173,7 @@
     </div>
   </div>
 
-  <!-- 앨범 정보 수정 모달 -->
+  <!-- 앨범 정보 수정 모달 (삭제 버튼 통합) -->
   <div id="editModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
@@ -1171,10 +1249,13 @@
         <label>표지 이미지 직접 교체 (선택 사항)</label>
         <input id="editCoverFile" type="file" accept="image/*" class="input" />
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:14px;">
-        <button class="btn" onclick="closeEditModal()">취소</button>
-        <button class="btn" onclick="saveEditModal(false)">정보만 저장</button>
-        <button class="btn btn-primary" onclick="saveEditModal(true)">저장 + 공식 DB에서 찾기</button>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+        <button class="btn btn-danger" onclick="deleteAlbumFromEditModal()">🗑️ 음반 삭제</button>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn" onclick="closeEditModal()">취소</button>
+          <button class="btn" onclick="saveEditModal(false)">정보만 저장</button>
+          <button class="btn btn-primary" onclick="saveEditModal(true)">저장 + DB 찾기</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1232,10 +1313,9 @@
     let selectedMedia = 'LP';
     let filterMedia = 'ALL';
     let filterGenre = 'ALL';
-    let viewMode = 'coverflow'; // 'coverflow' | 'grid' | 'list'
+    let viewMode = 'coverflow';
     let coverFlowIndex = 0;
 
-    // 60fps 물리 관성 커버플로우 상태 변수
     let cfCurrentPos = 0;
     let cfTargetPos = 0;
     let cfAnimFrame = null;
@@ -1255,6 +1335,48 @@
     const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     const hasKorean = (str) => /[가-힣]/.test(str || '');
     const isIOSDevice = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+    // 앨범 커버 주조색 추출 (앰비언트 배경 글로우용)
+    function updateAmbientFromCover(imgSrc) {
+      if (!imgSrc || imgSrc.startsWith('data:image/svg')) {
+        document.documentElement.style.setProperty('--ambient-rgb', '0, 245, 212');
+        return;
+      }
+      const img = new Image();
+      img.crossOrigin = 'Anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 24;
+          canvas.height = 24;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const data = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 16) {
+            const cr = data[i], cg = data[i + 1], cb = data[i + 2];
+            const brightness = (cr + cg + cb) / 3;
+            if (brightness > 25 && brightness < 230) {
+              r += cr; g += cg; cb += cb; count++;
+            }
+          }
+          if (count > 0) {
+            r = Math.min(255, Math.round((r / count) * 1.15));
+            g = Math.min(255, Math.round((g / count) * 1.15));
+            b = Math.min(255, Math.round((b / count) * 1.15));
+            document.documentElement.style.setProperty('--ambient-rgb', `${r}, ${g}, ${b}`);
+          } else {
+            document.documentElement.style.setProperty('--ambient-rgb', '0, 245, 212');
+          }
+        } catch (e) {
+          document.documentElement.style.setProperty('--ambient-rgb', '0, 245, 212');
+        }
+      };
+      img.onerror = () => {
+        document.documentElement.style.setProperty('--ambient-rgb', '0, 245, 212');
+      };
+      img.src = imgSrc;
+    }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -2705,6 +2827,18 @@ ${numberedInput}
       editingAlbumId = null;
     }
 
+    function deleteAlbumFromEditModal() {
+      if (!editingAlbumId) return;
+      const targetId = editingAlbumId;
+      const album = albums.find(a => String(a.id) === String(targetId));
+      if (!album) return;
+      if (!confirm(`"${album.title}" 음반을 목록에서 삭제할까요?`)) return;
+      closeEditModal();
+      albums = albums.filter(a => String(a.id) !== String(targetId));
+      if (String(detailModalAlbumId) === String(targetId)) closeDetailModal();
+      saveAndRender();
+    }
+
     async function saveEditModal(openPickerAfter) {
       const album = albums.find(a => String(a.id) === String(editingAlbumId));
       if (!album) return;
@@ -2904,11 +3038,11 @@ ${numberedInput}
 
       const rating = Math.min(5, Math.max(1, Math.round(Number(album.rating) || 5)));
       const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-      const mustHtml = getMatchedMustHtml(album);
+      const mustText = getMatchedMustText(album);
       const sidesHtml = buildSidesHtml(album);
 
       bodyEl.innerHTML = `
-        <div style="display:flex; gap:14px; align-items:flex-start; margin-bottom:14px;">
+        <div style="display:flex; gap:16px; align-items:flex-start; margin-bottom:16px;">
           <div class="list-cover-wrap" style="margin-right:42px;">
             <div class="vinyl-disc" style="transform:translateX(46%);"></div>
             <img class="album-cover" style="border-color:rgba(0,245,212,0.78); animation:neonPulse 3.2s ease-in-out infinite;" src="${escapeHtml(album.image || FALLBACK_COVER)}" alt="${escapeHtml(album.title)}" onerror="this.src='${FALLBACK_COVER}'" />
@@ -2922,16 +3056,15 @@ ${numberedInput}
             <div class="album-meta">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
             <div class="album-rating">${stars} (${rating}/5)</div>
             ${album.reviewSummary ? `<div class="album-review">💬 ${escapeHtml(album.reviewSummary)}</div>` : ''}
-            <div class="album-must">${mustHtml}</div>
+            ${mustText ? `<div class="album-must">🔥 추천곡: ${escapeHtml(mustText)}</div>` : ''}
           </div>
         </div>
-        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-          <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">수정</button>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;">
+          <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">✏️ 수정</button>
           <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">🎧 미리듣기 연결</button>
           <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">🇰🇷 한글 변환</button>
-          <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">✏️ 직접 수정</button>
+          <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">📝 수록곡 편집</button>
           <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">🔄 DB 재검색</button>
-          <button class="btn btn-sm btn-danger" onclick="deleteAlbum('${escapeHtml(album.id)}')">삭제</button>
         </div>
         <div id="tracks-content-${escapeHtml(album.id)}">${sidesHtml}</div>
       `;
@@ -2981,8 +3114,9 @@ ${numberedInput}
       });
     }
 
-    function getMatchedMustHtml(album) {
+    function getMatchedMustText(album) {
       const mustList = Array.isArray(album.mustListen) ? album.mustListen : [];
+      if (mustList.length === 0) return '';
       const allTrackNames = [];
       (album.tracks || []).forEach(g => {
         (g.songs || []).forEach(s => {
@@ -2992,22 +3126,19 @@ ${numberedInput}
       });
 
       let matchedMust = mustList;
-      if (allTrackNames.length > 0 && mustList.length > 0) {
+      if (allTrackNames.length > 0) {
         matchedMust = mustList.filter(m => {
           const nm = m.toLowerCase().trim();
           return allTrackNames.some(tn => tn.includes(nm) || nm.includes(tn));
         });
       }
-
-      return matchedMust.length > 0
-        ? `🔥 꼭 들어봐야 할 곡: ${escapeHtml(matchedMust.join(', '))}`
-        : `🔥 꼭 들어봐야 할 곡: 수록곡에서 🔥 버튼을 눌러 지정해 보세요`;
+      return matchedMust.join(', ');
     }
 
     function buildSidesHtml(album) {
       const mustList = Array.isArray(album.mustListen) ? album.mustListen : [];
       if (!album.tracks || album.tracks.length === 0) {
-        return `<div class="tracklist-empty">등록된 수록곡이 없습니다. [🔄 DB 재검색] 또는 [✏️ 직접 수정]을 눌러 추가해 보세요.</div>`;
+        return `<div class="tracklist-empty">등록된 수록곡이 없습니다. [🔄 DB 재검색] 또는 [📝 수록곡 편집]을 눌러 추가해 보세요.</div>`;
       }
       return `<div class="sides-grid">${album.tracks.map((group, sIdx) => `
         <div class="side-box">
@@ -3043,9 +3174,9 @@ ${numberedInput}
       if (!items.length) return;
 
       const isSmall = window.innerWidth <= 600;
-      const baseOffset = isSmall ? 105 : 138;
-      const stepOffset = isSmall ? 34 : 44;
-      const centerShiftX = isSmall ? -26 : -34; // 반쯤 나온 LP 폭만큼 시각적 중심 보정
+      const baseOffset = isSmall ? 105 : 142;
+      const stepOffset = isSmall ? 34 : 46;
+      const centerShiftX = isSmall ? -26 : -34;
       const nearestIdx = Math.max(0, Math.min(items.length - 1, Math.round(pos)));
 
       items.forEach((el, idx) => {
@@ -3116,7 +3247,7 @@ ${numberedInput}
 
       if (cfRenderedCaptionIdx !== clampedIdx) {
         cfRenderedCaptionIdx = clampedIdx;
-        renderCoverFlowCaptionAndTracks(filtered[clampedIdx]);
+        renderCoverFlowShowcase(filtered[clampedIdx]);
       }
       startCoverFlowSpringLoop();
     }
@@ -3125,40 +3256,53 @@ ${numberedInput}
       animateToCoverFlowIndex(cfTargetPos + delta);
     }
 
-    function renderCoverFlowCaptionAndTracks(album) {
-      const capEl = document.getElementById('cfCaption');
-      const tracksEl = document.getElementById('cfTracksWrap');
-      if (!album || !capEl || !tracksEl) return;
+    function renderCoverFlowShowcase(album) {
+      const showcaseEl = document.getElementById('cfShowcaseSplit');
+      if (!album || !showcaseEl) return;
+
+      updateAmbientFromCover(album.image);
 
       const rating = Math.min(5, Math.max(1, Math.round(Number(album.rating) || 5)));
       const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-      const mustHtml = getMatchedMustHtml(album);
+      const mustText = getMatchedMustText(album);
 
-      capEl.innerHTML = `
-        <div class="cf-caption-title">
-          <span class="badge-media" style="vertical-align:middle; margin-right:4px;">${escapeHtml(album.media || 'LP')}</span>
-          ${escapeHtml(album.title)}
-          <span class="badge-genre" style="vertical-align:middle; margin-left:4px;">${escapeHtml(normalizeGenre(album.genre))}</span>
-        </div>
-        <div class="cf-caption-sub">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
-        <div class="cf-caption-rating">${stars} (${rating}/5)</div>
-        ${album.reviewSummary ? `<div class="cf-caption-review">💬 ${escapeHtml(album.reviewSummary)}</div>` : ''}
-        <div class="cf-caption-must">${mustHtml}</div>
-        <div class="cf-caption-actions">
-          <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">수정</button>
-          <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">🎧 미리듣기 연결</button>
-          <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">🔄 DB 재검색</button>
-          <button class="btn btn-sm btn-danger" onclick="deleteAlbum('${escapeHtml(album.id)}')">삭제</button>
-        </div>
-      `;
+      showcaseEl.innerHTML = `
+        <div class="showcase-info-card">
+          <div>
+            <div class="showcase-badges" style="margin-bottom:8px;">
+              <span class="badge-media">${escapeHtml(album.media || 'LP')}</span>
+              <span class="badge-genre">${escapeHtml(normalizeGenre(album.genre))}</span>
+              ${album.catalogNumber ? `<span class="badge-catno">${escapeHtml(album.catalogNumber)}</span>` : ''}
+            </div>
+            <div class="showcase-title">${escapeHtml(album.title)}</div>
+            <div class="showcase-artist" style="margin-top:4px;">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
+          </div>
 
-      tracksEl.innerHTML = `
-        <div class="album-card" style="margin-top:0;">
+          <div class="showcase-rating-row">
+            <span class="showcase-stars">${stars}</span>
+            <span class="showcase-score">${rating}.0 / 5.0</span>
+          </div>
+
+          ${album.reviewSummary ? `<div class="showcase-review-box">${escapeHtml(album.reviewSummary)}</div>` : ''}
+
+          ${mustText ? `<div class="showcase-must-box">🔥 꼭 들어봐야 할 곡: ${escapeHtml(mustText)}</div>` : ''}
+
+          <div class="showcase-actions">
+            <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">✏️ 정보 수정</button>
+            <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">🎧 미리듣기 연결</button>
+            <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">🔄 DB 재검색</button>
+          </div>
+        </div>
+
+        <div class="showcase-tracks-card">
           <div class="tracks-header">
-            <span class="tracks-header-title">💿 수록곡 (🔥 추천곡 / ▶ 미리듣기 / 🎵 애플뮤직)</span>
+            <div class="tracks-header-title">
+              <span>💿 수록곡</span>
+              <span class="tracks-legend">(🔥 추천곡 · ▶ 미리듣기 · 🎵 애플뮤직)</span>
+            </div>
             <div class="tracks-header-btns">
               <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">🇰🇷 한글 변환</button>
-              <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">✏️ 직접 수정</button>
+              <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">📝 직접 수정</button>
             </div>
           </div>
           <div id="tracks-content-${escapeHtml(album.id)}">${buildSidesHtml(album)}</div>
@@ -3289,11 +3433,11 @@ ${numberedInput}
 
       if (filtered.length === 0) {
         listEl.className = 'album-list';
-        listEl.innerHTML = `<div class="album-card" style="text-align:center; color:#a1a1aa; padding:30px 16px;">등록된 음반이 없습니다. 위쪽 📷 표지 또는 바코드 아이콘을 눌러 추가해 보세요!</div>`;
+        listEl.innerHTML = `<div class="album-card" style="text-align:center; color:#a1a1aa; padding:36px 16px;">등록된 음반이 없습니다. 오른쪽 위 <b>[표지 등록]</b> 또는 <b>[바코드]</b> 버튼을 눌러 추가해 보세요!</div>`;
         return;
       }
 
-      // 1) 아이팟 커버플로우 (60fps 관성 3D 주크박스 + 반쯤 나오는 LP & 네온 글로우)
+      // 1) 아이팟 커버플로우 + 하단 좌우 2단 분할 쇼케이스
       if (viewMode === 'coverflow') {
         if (coverFlowIndex >= filtered.length) coverFlowIndex = filtered.length - 1;
         if (coverFlowIndex < 0) coverFlowIndex = 0;
@@ -3318,13 +3462,12 @@ ${numberedInput}
               <button class="cf-nav-btn" onclick="stepCoverFlow(1)" title="다음 음반">▶</button>
               <span id="cfCounter" class="cf-counter">${coverFlowIndex + 1} / ${filtered.length}</span>
             </div>
-            <div id="cfCaption" class="cf-caption"></div>
           </div>
-          <div id="cfTracksWrap"></div>
+          <div id="cfShowcaseSplit" class="showcase-split"></div>
         `;
 
         renderCoverFlowPositions(cfCurrentPos);
-        renderCoverFlowCaptionAndTracks(filtered[coverFlowIndex]);
+        renderCoverFlowShowcase(filtered[coverFlowIndex]);
         bindCoverFlowGestures();
         return;
       }
@@ -3350,7 +3493,7 @@ ${numberedInput}
       listEl.innerHTML = filtered.map(album => {
         const rating = Math.min(5, Math.max(1, Math.round(Number(album.rating) || 5)));
         const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-        const mustHtml = getMatchedMustHtml(album);
+        const mustText = getMatchedMustText(album);
         const sidesHtml = buildSidesHtml(album);
 
         return `
@@ -3370,21 +3513,20 @@ ${numberedInput}
                 <div class="album-meta">${escapeHtml(album.artist)}${album.year ? ' · ' + escapeHtml(album.year) : ''}</div>
                 <div class="album-rating">${stars} (${rating}/5)</div>
                 ${album.reviewSummary ? `<div class="album-review">💬 ${escapeHtml(album.reviewSummary)}</div>` : ''}
-                <div class="album-must">${mustHtml}</div>
+                ${mustText ? `<div class="album-must">🔥 추천곡: ${escapeHtml(mustText)}</div>` : ''}
               </div>
               <div class="album-side-actions" onclick="event.stopPropagation()">
-                <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">수정</button>
-                <button class="btn btn-sm btn-danger" onclick="deleteAlbum('${escapeHtml(album.id)}')">삭제</button>
+                <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">✏️ 수정</button>
               </div>
             </div>
 
             <div id="tracks-${escapeHtml(album.id)}" class="tracks-panel">
               <div class="tracks-header">
-                <span class="tracks-header-title">💿 수록곡 (🔥 추천곡 / ▶ 미리듣기 / 🎵 애플뮤직)</span>
+                <span class="tracks-header-title">💿 수록곡 <span class="tracks-legend">(🔥 추천곡 · ▶ 미리듣기 · 🎵 애플뮤직)</span></span>
                 <div class="tracks-header-btns">
                   <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">🎧 미리듣기 연결</button>
                   <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">🇰🇷 한글 변환</button>
-                  <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">✏️ 직접 수정</button>
+                  <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">📝 직접 수정</button>
                   <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">🔄 DB 재검색</button>
                 </div>
               </div>
