@@ -1236,9 +1236,9 @@ ${listText}
       }
     }
 
-    // === Discogs 수록곡에 iTunes 30초 미리듣기 자동 매칭 ===
+    // === iTunes 30초 미리듣기 정밀 매칭 (US + KR 통합 + 곡별 개별 검색) ===
     async function attachItunesPreviewsToTracks(artist, title, tracks) {
-      if (!Array.isArray(tracks) || tracks.length === 0) return tracks;
+      if (!Array.isArray(tracks) || tracks.length === 0) return { connected: 0, total: 0 };
 
       const norm = (s) => String(s || '')
         .replace(/^\d+\.\s*/, '')
@@ -1249,11 +1249,12 @@ ${listText}
 
       const queries = Array.from(new Set([
         `${artist} ${title}`.trim(),
-        String(artist || '').trim()
+        String(artist || '').trim(),
+        String(title || '').trim()
       ].filter(Boolean)));
 
       const songPool = [];
-      for (const store of ['&country=KR', '&country=US']) {
+      for (const store of ['&country=US', '&country=KR']) {
         for (const q of queries) {
           const res = await fetchJsonp(
             `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song${store}&limit=50`
@@ -1264,40 +1265,74 @@ ${listText}
             }
           }
         }
-        if (songPool.length > 0) break;
       }
 
-      if (songPool.length === 0) return tracks;
+      const pickBestMatch = (pool, targetNorm) => {
+        const candidates = pool.filter(item => {
+          const candNorm = norm(item.trackName);
+          return candNorm === targetNorm ||
+            (targetNorm.length >= 3 && candNorm.includes(targetNorm)) ||
+            (candNorm.length >= 3 && targetNorm.includes(candNorm));
+        });
+        if (candidates.length === 0) return null;
+        return candidates.find(c => c.previewUrl) || candidates[0];
+      };
 
-      tracks.forEach(group => {
-        (group.songs || []).forEach((song, idx) => {
+      let connected = 0;
+      let total = 0;
+
+      for (const group of tracks) {
+        const songs = group.songs || [];
+        for (let idx = 0; idx < songs.length; idx++) {
+          const song = songs[idx];
           const rawTitle = typeof song === 'string' ? song : (song.title || '');
-          const targetNorm = norm(rawTitle);
-          if (!targetNorm) return;
+          const cleanSong = rawTitle.replace(/^\d+\.\s*/, '').trim();
+          const targetNorm = norm(cleanSong);
+          if (!targetNorm) continue;
 
-          const matched = songPool.find(item => {
-            const candNorm = norm(item.trackName);
-            return candNorm === targetNorm ||
-              (targetNorm.length >= 3 && candNorm.includes(targetNorm)) ||
-              (candNorm.length >= 3 && targetNorm.includes(candNorm));
-          });
+          total++;
+          if (typeof song === 'object' && song.previewUrl) {
+            connected++;
+            continue;
+          }
 
-          if (matched) {
-            if (typeof song === 'object' && song !== null) {
-              if (!song.previewUrl && matched.previewUrl) song.previewUrl = matched.previewUrl;
-              if (!song.appleMusicUrl && matched.trackViewUrl) song.appleMusicUrl = matched.trackViewUrl;
-            } else {
-              group.songs[idx] = {
-                title: rawTitle,
-                previewUrl: matched.previewUrl || '',
-                appleMusicUrl: matched.trackViewUrl || ''
-              };
+          let matched = pickBestMatch(songPool, targetNorm);
+
+          // 1차 풀에 없으면 곡 제목으로 개별 정밀 검색 (US 우선, KR 보조)
+          if (!matched || !matched.previewUrl) {
+            for (const store of ['&country=US', '&country=KR']) {
+              const singleRes = await fetchJsonp(
+                `https://itunes.apple.com/search?term=${encodeURIComponent(`${artist} ${cleanSong}`.trim())}&entity=song${store}&limit=10`
+              ).catch(() => ({ results: [] }));
+              const singleTracks = (singleRes.results || []).filter(it => it.wrapperType === 'track' && it.trackName);
+              const singleHit = pickBestMatch(singleTracks, targetNorm);
+              if (singleHit && singleHit.previewUrl) {
+                matched = singleHit;
+                break;
+              }
+              if (!matched && singleHit) matched = singleHit;
             }
           }
-        });
-      });
 
-      return tracks;
+          if (matched) {
+            const pUrl = matched.previewUrl || (typeof song === 'object' ? song.previewUrl : '') || '';
+            const aUrl = matched.trackViewUrl || (typeof song === 'object' ? song.appleMusicUrl : '') || '';
+            if (typeof song === 'object' && song !== null) {
+              if (pUrl) song.previewUrl = pUrl;
+              if (aUrl) song.appleMusicUrl = aUrl;
+            } else {
+              songs[idx] = {
+                title: rawTitle,
+                previewUrl: pUrl,
+                appleMusicUrl: aUrl
+              };
+            }
+            if (pUrl) connected++;
+          }
+        }
+      }
+
+      return { connected, total };
     }
 
     async function fillPreviewsNow(id) {
@@ -1305,11 +1340,17 @@ ${listText}
       if (!album || !album.tracks || album.tracks.length === 0) return;
 
       const contentEl = document.getElementById(`tracks-content-${album.id}`);
-      if (contentEl) contentEl.innerHTML = `<div class="tracklist-empty">🎧 애플뮤직 DB에서 30초 미리듣기를 연결하는 중...</div>`;
+      if (contentEl) contentEl.innerHTML = `<div class="tracklist-empty">🎧 애플뮤직 DB(한국/글로벌)에서 30초 미리듣기를 찾는 중...</div>`;
 
-      await attachItunesPreviewsToTracks(album.artist, album.title, album.tracks);
+      const { connected, total } = await attachItunesPreviewsToTracks(album.artist, album.title, album.tracks);
       saveAndRender();
       document.getElementById(`tracks-${album.id}`)?.classList.add('open');
+
+      if (connected > 0) {
+        alert(`✅ 총 ${total}곡 중 ${connected}곡에 미리듣기(▶)가 연결되었습니다!`);
+      } else {
+        alert(`ℹ️ 애플뮤직 DB에 30초 미리듣기 음원이 등록되지 않은 음반입니다.\n각 곡 오른쪽 🎵 아이콘을 누르면 애플뮤직에서 바로 검색해 들으실 수 있습니다.`);
+      }
     }
 
     // === Discogs API 검색 및 수록곡 파싱 ===
@@ -1676,6 +1717,7 @@ ${numberedInput}
           if (rawSongs.length > 0) {
             const formattedTracks = formatItunesSongs(rawSongs, media);
             const localized = await localizeTracksToKorean(title, artist, mustListen, genre, formattedTracks, false);
+            await attachItunesPreviewsToTracks(altArtist || artist, altTitle || title, localized.tracks);
             tracks = localized.tracks;
           }
         }
@@ -1700,7 +1742,7 @@ ${numberedInput}
             const detail = await fetchDiscogsReleaseDetails(dResults[0].id, media, discogsToken);
             if (detail.tracks && detail.tracks.length > 0) {
               const localized = await localizeTracksToKorean(title, artist, mustListen, genre, detail.tracks, false);
-              await attachItunesPreviewsToTracks(artist, title, localized.tracks);
+              await attachItunesPreviewsToTracks(altArtist || artist, altTitle || title, localized.tracks);
               tracks = localized.tracks;
             }
             if (!cover && detail.cover) cover = detail.cover;
@@ -1847,6 +1889,7 @@ ${numberedInput}
           if (rawSongs.length > 0) {
             const formatted = formatItunesSongs(rawSongs, album.media);
             const localized = await localizeTracksToKorean(album.title, album.artist, album.mustListen, album.genre, formatted, false);
+            await attachItunesPreviewsToTracks(album.artist, album.title, localized.tracks);
             album.tracks = localized.tracks;
           }
           if (chosen.artworkUrl100 && !document.getElementById('keepUploadedCover').checked && !hasCustomPhoto) {
@@ -2034,6 +2077,7 @@ ${numberedInput}
       audio.play().catch(() => {
         btn.classList.remove('playing');
         btn.innerText = '▶';
+        alert('브라우저 정책 또는 만료된 링크로 인해 미리듣기를 재생할 수 없습니다. 오른쪽 🎵 버튼을 이용해 주세요.');
       });
       audio.onended = () => {
         btn.classList.remove('playing');
