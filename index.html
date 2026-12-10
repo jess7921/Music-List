@@ -339,7 +339,7 @@
       user-select: none;
     }
 
-    /* 네비게이션 & 필터 바 (박스 제거, 헤어라인 처리) */
+    /* 네비게이션 & 필터 바 (여백 극대화 + 장르 드롭다운) */
     .nav-bar {
       display: flex;
       align-items: center;
@@ -348,6 +348,8 @@
       margin-bottom: 18px;
       border-bottom: 1px solid var(--hairline);
       flex-wrap: wrap;
+      position: relative;
+      z-index: 40;
     }
     .view-switcher {
       display: inline-flex;
@@ -382,23 +384,12 @@
       background: var(--gold);
     }
 
-    .filter-scroll-row {
-      display: flex;
+    .media-filter-group {
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      white-space: nowrap;
-      scrollbar-width: none;
-      flex: 1;
-      min-width: 200px;
-    }
-    .filter-scroll-row::-webkit-scrollbar { display: none; }
-    .filter-divider {
-      width: 1px;
-      height: 12px;
-      background: var(--hairline-strong);
-      margin: 0 6px;
-      flex-shrink: 0;
+      gap: 4px;
+      padding-right: 14px;
+      border-right: 1px solid var(--hairline);
     }
     .pill {
       background: transparent;
@@ -419,16 +410,98 @@
       background: var(--text);
       font-weight: 600;
     }
-    .pill.active-genre {
+
+    /* 하이패션 장르 드롭다운 */
+    .genre-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .genre-dropdown-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 2px;
+      padding: 4px 11px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .genre-dropdown-trigger:hover,
+    .genre-dropdown.open .genre-dropdown-trigger {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .genre-dropdown-trigger.has-filter {
       color: var(--gold);
       border-color: var(--gold-line);
       background: var(--gold-dim);
     }
+    .genre-dropdown-trigger .caret {
+      font-size: 10px;
+      transition: transform 0.2s;
+    }
+    .genre-dropdown.open .genre-dropdown-trigger .caret {
+      transform: rotate(180deg);
+    }
+    .genre-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 165px;
+      background: #0d0d10;
+      border: 1px solid var(--gold-line);
+      border-radius: 2px;
+      padding: 5px 0;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.92);
+      z-index: 200;
+    }
+    .genre-dropdown.open .genre-dropdown-menu {
+      display: block;
+    }
+    .genre-option {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      text-align: left;
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.14s, color 0.14s;
+    }
+    .genre-option:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+    .genre-option.active {
+      color: var(--gold);
+      background: var(--gold-dim);
+    }
+    .genre-option.active::after {
+      content: "●";
+      font-size: 7px;
+      color: var(--gold);
+    }
+
     .stats-text {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--text-faint);
-      letter-spacing: 0.6px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      text-transform: uppercase;
       white-space: nowrap;
       margin-left: auto;
     }
@@ -452,7 +525,7 @@
       color: var(--text);
     }
 
-    /* 1. 커버플로우 스테이지 (네온 제거, 뮤지엄 조명) */
+    /* 1. 커버플로우 스테이지 */
     .cf-wrapper {
       position: relative;
       background:
@@ -548,7 +621,7 @@
       text-align: right;
     }
 
-    /* 하단 좌우 2단 분할 에디토리얼 쇼케이스 (박스 제거 → 헤어라인 & 여백) */
+    /* 하단 좌우 2단 분할 에디토리얼 쇼케이스 */
     .showcase-split {
       display: grid;
       grid-template-columns: 360px 1fr;
@@ -635,7 +708,7 @@
       font-weight: 500;
     }
 
-    /* Discogs 시세 티커 (헤어라인 스타일) */
+    /* Discogs 시세 티커 */
     .market-ticker {
       padding: 14px 0;
       border-top: 1px solid var(--hairline);
@@ -692,9 +765,7 @@
     }
 
     /* 우측 수록곡 패널 */
-    .showcase-tracks-pane {
-      min-width: 0;
-    }
+    .showcase-tracks-pane { min-width: 0; }
     .tracks-header {
       display: flex;
       flex-wrap: wrap;
@@ -720,9 +791,7 @@
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 24px 32px;
     }
-    .side-box {
-      padding: 0;
-    }
+    .side-box { padding: 0; }
     .side-title {
       font-family: var(--font-mono);
       font-size: 10.5px;
@@ -754,16 +823,8 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .song-name.is-must {
-      color: var(--gold);
-      font-weight: 600;
-    }
-    .song-btns {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
+    .song-name.is-must { color: var(--gold); font-weight: 600; }
+    .song-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .icon-btn {
       background: transparent;
       border: 1px solid transparent;
@@ -798,7 +859,7 @@
       font-size: 12.5px;
     }
 
-    /* 2. 커버 전용 그리드 뷰 (갤러리 월 스타일) */
+    /* 2. 커버 전용 그리드 뷰 */
     .cover-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -814,16 +875,8 @@
       cursor: pointer;
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s;
     }
-    .cover-tile:hover {
-      transform: translateY(-4px);
-      border-color: var(--gold-line);
-    }
-    .cover-tile img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .cover-tile:hover { transform: translateY(-4px); border-color: var(--gold-line); }
+    .cover-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cover-tile-badge {
       position: absolute;
       top: 8px;
@@ -873,7 +926,7 @@
       text-overflow: ellipsis;
     }
 
-    /* 3. 리스트 뷰 (카탈로그 아카이브 스타일) */
+    /* 3. 리스트 뷰 */
     .album-list { display: flex; flex-direction: column; }
     .album-card {
       padding: 20px 4px;
@@ -1099,7 +1152,7 @@
       .brand-sub { display: none; }
       .hide-mobile { display: none; }
       .sync-badge { border-right: none; padding: 0 4px; }
-      .view-switcher { border-right: none; padding-right: 0; }
+      .view-switcher, .media-filter-group { border-right: none; padding-right: 0; }
       .list-cover-wrap { width: 80px; height: 80px; margin-right: 26px; }
       .grid-2 { grid-template-columns: 1fr; }
       .cover-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -1121,7 +1174,7 @@
 
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
-        <button id="langToggleBtn" class="icon-action-btn" onclick="toggleLanguage()" title="Switch Language">EN</button>
+        <button id="langToggleBtn" class="icon-action-btn" onclick="toggleLanguage()" title="Switch Language">KO</button>
         <button class="icon-action-btn" onclick="pullFromSheet(true)" title="Sync">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
@@ -1177,7 +1230,7 @@
       </div>
     </div>
 
-    <!-- 헤어라인 뷰 & 필터 바 -->
+    <!-- 헤어라인 뷰 & 필터 바 (장르 드롭다운 통합) -->
     <div class="nav-bar">
       <div class="view-switcher">
         <button id="viewBtnCoverflow" class="view-btn active" data-view-mode="coverflow" onclick="setViewMode('coverflow')">Cover Flow</button>
@@ -1185,24 +1238,31 @@
         <button id="viewBtnList" class="view-btn" data-view-mode="list" onclick="setViewMode('list')">List</button>
       </div>
 
-      <div class="filter-scroll-row" id="genrePills">
+      <div class="media-filter-group">
         <button id="pillAllMedia" class="pill active-media" data-filter-media="ALL" onclick="setMediaFilter('ALL')">ALL</button>
         <button class="pill" data-filter-media="LP" onclick="setMediaFilter('LP')">LP</button>
         <button class="pill" data-filter-media="CD" onclick="setMediaFilter('CD')">CD</button>
         <button class="pill" data-filter-media="TAPE" onclick="setMediaFilter('TAPE')">TAPE</button>
-        <span class="filter-divider"></span>
-        <button id="pillAllGenre" class="pill active-genre" data-filter-genre="ALL" onclick="setGenreFilter('ALL')">ALL GENRES</button>
-        <button class="pill" data-filter-genre="JAZZ" onclick="setGenreFilter('JAZZ')">JAZZ</button>
-        <button class="pill" data-filter-genre="POP" onclick="setGenreFilter('POP')">POP</button>
-        <button class="pill" data-filter-genre="K-POP" onclick="setGenreFilter('K-POP')">K-POP</button>
-        <button class="pill" data-filter-genre="ROCK" onclick="setGenreFilter('ROCK')">ROCK</button>
-        <button class="pill" data-filter-genre="CLASSICAL" onclick="setGenreFilter('CLASSICAL')">CLASSICAL</button>
-        <button class="pill" data-filter-genre="OST" onclick="setGenreFilter('OST')">OST</button>
-        <button class="pill" data-filter-genre="INDIE" onclick="setGenreFilter('INDIE')">INDIE</button>
-        <button id="pillOtherGenre" class="pill" data-filter-genre="기타" onclick="setGenreFilter('기타')">OTHER</button>
       </div>
 
-      <div id="statsText" class="stats-text">0 TITLES</div>
+      <div class="genre-dropdown" id="genreDropdown">
+        <button type="button" class="genre-dropdown-trigger" id="genreDropdownBtn" onclick="toggleGenreDropdown(event)">
+          <span id="genreDropdownLabel">GENRE : ALL</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="genre-dropdown-menu" id="genreDropdownMenu">
+          <button type="button" class="genre-option active" data-filter-genre="ALL" onclick="selectGenreFromDropdown('ALL')" id="optAllGenre">ALL</button>
+          <button type="button" class="genre-option" data-filter-genre="JAZZ" onclick="selectGenreFromDropdown('JAZZ')">JAZZ</button>
+          <button type="button" class="genre-option" data-filter-genre="POP" onclick="selectGenreFromDropdown('POP')">POP</button>
+          <button type="button" class="genre-option" data-filter-genre="K-POP" onclick="selectGenreFromDropdown('K-POP')">K-POP</button>
+          <button type="button" class="genre-option" data-filter-genre="ROCK" onclick="selectGenreFromDropdown('ROCK')">ROCK</button>
+          <button type="button" class="genre-option" data-filter-genre="CLASSICAL" onclick="selectGenreFromDropdown('CLASSICAL')">CLASSICAL</button>
+          <button type="button" class="genre-option" data-filter-genre="OST" onclick="selectGenreFromDropdown('OST')">OST</button>
+          <button type="button" class="genre-option" data-filter-genre="기타" onclick="selectGenreFromDropdown('기타')" id="optOtherGenre">OTHER</button>
+        </div>
+      </div>
+
+      <div id="statsText" class="stats-text">ALL — 0</div>
     </div>
 
     <div id="uploadStatus" class="status-msg hidden"></div>
@@ -1326,7 +1386,6 @@
             <option value="ROCK">ROCK</option>
             <option value="CLASSICAL">CLASSICAL</option>
             <option value="OST">OST</option>
-            <option value="INDIE">INDIE</option>
             <option value="기타">OTHER</option>
           </select>
         </div>
@@ -1419,7 +1478,7 @@
 
   <script>
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
-    const GENRES = ['JAZZ', 'POP', 'K-POP', 'ROCK', 'CLASSICAL', 'OST', 'INDIE', '기타'];
+    const GENRES = ['JAZZ', 'POP', 'K-POP', 'ROCK', 'CLASSICAL', 'OST', '기타'];
     const FALLBACK_COVER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
         <rect width="200" height="200" fill="#111113"/>
@@ -1446,9 +1505,9 @@
         viewGrid: '커버',
         viewList: '리스트',
         allMedia: '전체',
-        allGenre: '전체 장르',
+        genrePrefix: '장르',
+        allGenre: '전체',
         otherGenre: '기타',
-        stats: (n, q) => `${n}종 · ${q}장`,
         emptyList: '아카이브가 비어 있습니다. 우측 상단 <b>[등록]</b> 버튼을 눌러 첫 음반을 스캔해 보세요.',
         mustListen: 'KEY TRACKS',
         editBtn: '정보 수정',
@@ -1502,9 +1561,9 @@
         viewGrid: 'Grid',
         viewList: 'List',
         allMedia: 'ALL',
-        allGenre: 'ALL GENRES',
+        genrePrefix: 'GENRE',
+        allGenre: 'ALL',
         otherGenre: 'OTHER',
-        stats: (n, q) => `${n} TITLES · ${q} ITEMS`,
         emptyList: 'Your archive is empty. Tap <b>[SCAN]</b> at the top right to catalog your first release.',
         mustListen: 'KEY TRACKS',
         editBtn: 'Edit Info',
@@ -1591,6 +1650,42 @@
     const hasKorean = (str) => /[가-힣]/.test(str || '');
     const isIOSDevice = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
+    // 장르 드롭다운 제어
+    function toggleGenreDropdown(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('genreDropdown')?.classList.toggle('open');
+    }
+
+    function closeGenreDropdown() {
+      document.getElementById('genreDropdown')?.classList.remove('open');
+    }
+
+    function selectGenreFromDropdown(genre) {
+      closeGenreDropdown();
+      setGenreFilter(genre);
+    }
+
+    function updateGenreDropdownUI() {
+      const labelEl = document.getElementById('genreDropdownLabel');
+      const btnEl = document.getElementById('genreDropdownBtn');
+      const genreDisplay = filterGenre === 'ALL'
+        ? t('allGenre')
+        : (filterGenre === '기타' ? t('otherGenre') : filterGenre);
+
+      if (labelEl) labelEl.innerText = `${t('genrePrefix')} : ${genreDisplay}`;
+      if (btnEl) btnEl.classList.toggle('has-filter', filterGenre !== 'ALL');
+
+      document.querySelectorAll('.genre-option').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.filterGenre === filterGenre);
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest?.('#genreDropdown')) {
+        closeGenreDropdown();
+      }
+    });
+
     function toggleLanguage() {
       lang = lang === 'ko' ? 'en' : 'ko';
       localStorage.setItem('sleeve_lang', lang);
@@ -1614,8 +1709,8 @@
       setText('viewBtnGrid', t('viewGrid'));
       setText('viewBtnList', t('viewList'));
       setText('pillAllMedia', t('allMedia'));
-      setText('pillAllGenre', t('allGenre'));
-      setText('pillOtherGenre', t('otherGenre'));
+      setText('optAllGenre', t('allGenre'));
+      setText('optOtherGenre', t('otherGenre'));
       setText('reRateBtn', t('reRateBtn'));
       setText('btnSettingsClose', t('settingsClose'));
       setText('btnSettingsSave', t('settingsSave'));
@@ -1638,6 +1733,7 @@
       if (!sheetUrl) setSyncBadge('', t('localSaved'));
       else setSyncBadge('synced', t('synced'));
 
+      updateGenreDropdownUI();
       renderWizardUI();
     }
 
@@ -1698,7 +1794,6 @@
       if (upper.includes('CLASS')) return 'CLASSICAL';
       if (upper.includes('ROCK') || upper.includes('METAL')) return 'ROCK';
       if (upper.includes('K-POP') || upper.includes('KPOP')) return 'K-POP';
-      if (upper.includes('INDIE') || upper.includes('FOLK')) return 'INDIE';
       if (upper.includes('OST') || upper.includes('SOUNDTRACK')) return 'OST';
       if (upper.includes('POP')) return 'POP';
       return '기타';
@@ -1826,6 +1921,7 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeGenreDropdown();
       if (viewMode !== 'coverflow') return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (document.querySelector('.modal-backdrop.open')) return;
@@ -2169,7 +2265,7 @@ Combine details across ALL provided images (cover artwork, back cover barcode, a
 1. barcode: Extract digits only if a barcode appears in any image, else "".
 2. catalogNumber: Extract the record label catalog number printed on the back cover, spine, or center label (e.g. "VHJD-370", "DU42214", "2532 032"), else "".
 3. title & artist: If Korean release, put official Korean in title/artist and English/original in altTitle/altArtist. If international release, put original language in title/artist and Korean common name (if any) in altTitle/altArtist.
-4. genre: Choose strictly one of: "JAZZ", "POP", "K-POP", "ROCK", "CLASSICAL", "OST", "INDIE", "기타".
+4. genre: Choose strictly one of: "JAZZ", "POP", "K-POP", "ROCK", "CLASSICAL", "OST", "기타".
 5. mustListen: 2~3 actual notable tracks from this album.
 6. rating (1~5 integer): Strict objective music critic score.
 7. reviewSummary: ${reviewLangInstruction}
@@ -3440,9 +3536,7 @@ JSON format:
     function setGenreFilter(genre) {
       filterGenre = genre;
       coverFlowIndex = 0; cfCurrentPos = 0; cfTargetPos = 0;
-      document.querySelectorAll('[data-filter-genre]').forEach(btn => {
-        btn.classList.toggle('active-genre', btn.dataset.filterGenre === genre);
-      });
+      updateGenreDropdownUI();
       renderList();
     }
 
@@ -3465,6 +3559,20 @@ JSON format:
         const matchGenre = filterGenre === 'ALL' || normalizeGenre(a.genre) === filterGenre;
         return matchMedia && matchGenre;
       });
+    }
+
+    function getStatsLabel(count) {
+      const genreName = filterGenre === '기타' ? t('otherGenre') : filterGenre;
+      if (filterMedia === 'ALL' && filterGenre === 'ALL') {
+        return `${t('allMedia')} — ${count}`;
+      }
+      if (filterMedia !== 'ALL' && filterGenre !== 'ALL') {
+        return `${filterMedia} / ${genreName} — ${count}`;
+      }
+      if (filterGenre !== 'ALL') {
+        return `${genreName} — ${count}`;
+      }
+      return `${filterMedia} — ${count}`;
     }
 
     function getMatchedMustText(album) {
@@ -3736,8 +3844,7 @@ JSON format:
       const listEl = document.getElementById('albumList');
       const filtered = getFilteredAlbums();
 
-      const totalQty = filtered.reduce((sum, a) => sum + (Number(a.qty) || 1), 0);
-      document.getElementById('statsText').innerText = t('stats', filtered.length, totalQty);
+      document.getElementById('statsText').innerText = getStatsLabel(filtered.length);
 
       if (filtered.length === 0) {
         listEl.className = 'album-list';
