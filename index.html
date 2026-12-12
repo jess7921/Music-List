@@ -1275,7 +1275,7 @@
     }
     @media (max-width: 600px) {
       body { padding: 14px 14px 56px; }
-      .brand-name { font-size: 25px; letter-spacing: 3.5px; }
+      .brand-name { font-size: 23px; letter-spacing: 3.5px; }
       .showcase-title { font-size: 21px; }
       .brand-sub { display: none; }
       .hide-mobile { display: none; }
@@ -1518,7 +1518,7 @@
     </div>
   </div>
 
-  <!-- 앨범 정보 수정 모달 (한/영 이중 평론 지원) -->
+  <!-- 앨범 정보 수정 모달 -->
   <div id="editModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
@@ -1711,7 +1711,6 @@
         previewBtn: '미리듣기 연결',
         dbSearchBtn: 'DB 재검색',
         tracksTitle: 'TRACKLIST',
-        koConvertBtn: '한글 변환',
         trackEditBtn: '수록곡 편집',
         noTracks: '등록된 수록곡이 없습니다. [DB 재검색] 또는 [수록곡 편집]을 이용해 주세요.',
         marketLabel: 'MARKET VALUE',
@@ -1777,7 +1776,6 @@
         previewBtn: 'Link Previews',
         dbSearchBtn: 'Match DB',
         tracksTitle: 'TRACKLIST',
-        koConvertBtn: 'KR Titles',
         trackEditBtn: 'Edit Tracks',
         noTracks: 'No tracks available. Use [Match DB] or [Edit Tracks] to add them.',
         marketLabel: 'MARKET VALUE',
@@ -1825,13 +1823,53 @@
       return typeof val === 'function' ? val(...args) : val;
     };
 
-    // 현재 언어에 맞는 한 줄 평론 반환
     function getAlbumReview(album) {
       if (!album) return '';
       if (lang === 'en') {
         return album.reviewSummaryEn || album.reviewSummary || album.reviewSummaryKo || '';
       }
       return album.reviewSummaryKo || album.reviewSummary || album.reviewSummaryEn || '';
+    }
+
+    function getSongDisplayTitle(song, fallbackNum = 1) {
+      if (typeof song === 'string') return song;
+      if (!song || typeof song !== 'object') return '';
+
+      const base = song.title || song.koTitle || song.enTitle || '';
+      const m = String(base).match(/^(\d+\.\s*)(.*)$/);
+      const prefix = m ? m[1] : `${fallbackNum}. `;
+      const rawBase = m ? m[2] : String(base);
+
+      if (lang === 'en') {
+        if (song.enTitle) {
+          const cleanEn = String(song.enTitle).replace(/^\d+\.\s*/, '').trim();
+          if (cleanEn) return `${prefix}${cleanEn}`;
+        }
+        return base;
+      }
+
+      if (song.koTitle) {
+        const cleanKo = String(song.koTitle).replace(/^\d+\.\s*/, '').trim();
+        if (cleanKo) return `${prefix}${cleanKo}`;
+      }
+      return base;
+    }
+
+    function getSongCleanTitle(song) {
+      const disp = getSongDisplayTitle(song);
+      return String(disp || '').replace(/^\d+\.\s*/, '').trim();
+    }
+
+    function albumNeedsLangTitles(album, targetLang) {
+      if (!album || !Array.isArray(album.tracks) || album.tracks.length === 0) return false;
+      for (const g of album.tracks) {
+        for (const s of (g.songs || [])) {
+          if (typeof s !== 'object' || !s) return true;
+          if (targetLang === 'en' && !s.enTitle) return true;
+          if (targetLang === 'ko' && !s.koTitle && hasKorean(album.title || album.artist)) return true;
+        }
+      }
+      return false;
     }
 
     let albums = [];
@@ -1866,6 +1904,7 @@
     let pickerStoreParams = '&country=KR';
     let currentAudio = null;
     let currentPlayBtn = null;
+    let isAutoSyncingLang = false;
 
     const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     const hasKorean = (str) => /[가-힣]/.test(str || '');
@@ -1977,12 +2016,27 @@
       }
     });
 
-    function toggleLanguage() {
+    // 상단 KO / EN 토글 시 UI + 평론 + 수록곡 자동 동기화 및 즉시 전환
+    async function toggleLanguage() {
       lang = lang === 'ko' ? 'en' : 'ko';
       localStorage.setItem('sleeve_lang', lang);
       applyLanguageUI();
       renderList();
       if (detailModalAlbumId) renderDetailModalContent(detailModalAlbumId);
+
+      const targets = albums.filter(a => albumNeedsLangTitles(a, lang));
+      if (targets.length > 0 && !isAutoSyncingLang) {
+        isAutoSyncingLang = true;
+        try {
+          for (const alb of targets) {
+            const res = await syncBilingualTrackTitles(alb, alb.tracks, false);
+            if (!res.error) alb.tracks = res.tracks;
+          }
+          saveAndRender();
+        } finally {
+          isAutoSyncingLang = false;
+        }
+      }
     }
 
     function applyLanguageUI() {
@@ -2856,8 +2910,8 @@ JSON format:
       }
     }
 
-    // === 애플뮤직 / iTunes 매칭 ===
-    async function resolveAppleMusicAlbumBundle(album) {
+    // === 애플뮤직 / iTunes 매칭 + 실제 DB 영문 곡명 동기화 ===
+    async function findBestItunesCollection(album, preferredStore = '') {
       const primaryArtists = splitArtistNames(album.artist);
       const titleSynonyms = expandAlbumTitleSynonyms(album.title);
 
@@ -2868,8 +2922,10 @@ JSON format:
         primaryArtists[0] || ''
       ].filter(Boolean)));
 
+      const stores = preferredStore ? [preferredStore] : ['&country=KR', '&country=US'];
       const albumMap = new Map();
-      for (const store of ['&country=KR', '&country=US']) {
+
+      for (const store of stores) {
         for (const q of albumQueries.slice(0, 5)) {
           const res = await fetchJsonp(
             `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=album${store}&limit=15`
@@ -2910,16 +2966,28 @@ JSON format:
         return score(b) - score(a);
       });
 
-      if (candidates.length > 0) {
-        const bestCol = candidates[0];
-        let itunesSongs = [];
-        for (const store of ['&country=KR', '&country=US']) {
-          const lookup = await fetchJsonp(
-            `https://itunes.apple.com/lookup?id=${bestCol.collectionId}&entity=song${store}`
-          ).catch(() => ({ results: [] }));
-          itunesSongs = (lookup.results || []).filter(it => it.wrapperType === 'track' && it.trackName);
-          if (itunesSongs.length > 0) break;
-        }
+      return candidates[0] || null;
+    }
+
+    async function fetchItunesTrackListByCollectionId(collectionId, storeOrder = ['&country=KR', '&country=US']) {
+      if (!collectionId) return [];
+      for (const store of storeOrder) {
+        const lookup = await fetchJsonp(
+          `https://itunes.apple.com/lookup?id=${collectionId}&entity=song${store}`
+        ).catch(() => ({ results: [] }));
+        const songs = (lookup.results || []).filter(it => it.wrapperType === 'track' && it.trackName);
+        if (songs.length > 0) return songs;
+      }
+      return [];
+    }
+
+    async function resolveAppleMusicAlbumBundle(album) {
+      const primaryArtists = splitArtistNames(album.artist);
+      const bestCol = await findBestItunesCollection(album);
+
+      if (bestCol) {
+        const itunesSongs = await fetchItunesTrackListByCollectionId(bestCol.collectionId, ['&country=KR', '&country=US']);
+        const usSongs = await fetchItunesTrackListByCollectionId(bestCol.collectionId, ['&country=US']);
 
         const flatLocal = [];
         (album.tracks || []).forEach((g, sIdx) => {
@@ -2929,7 +2997,9 @@ JSON format:
         });
 
         const useOrderFallback = itunesSongs.length > 0 && Math.abs(itunesSongs.length - flatLocal.length) <= 2;
+        const useUsOrderFallback = usSongs.length > 0 && Math.abs(usSongs.length - flatLocal.length) <= 2;
         let connected = 0;
+
         flatLocal.forEach((ref, flatIdx) => {
           const rawTitle = typeof ref.s === 'string' ? ref.s : (ref.s.title || '');
           const cleanSong = rawTitle.replace(/^\d+\.\s*/, '').trim();
@@ -2937,13 +3007,42 @@ JSON format:
           let hit = itunesSongs.find(it => isSameSongTitle(it.trackName, cleanSong));
           if (!hit && useOrderFallback && itunesSongs[flatIdx]) hit = itunesSongs[flatIdx];
 
+          let enHit = usSongs.find(it => hit && it.trackNumber === hit.trackNumber && it.discNumber === hit.discNumber);
+          if (!enHit && hit) enHit = usSongs.find(it => isSameSongTitle(it.trackName, hit.trackName));
+          if (!enHit && useUsOrderFallback && usSongs[flatIdx]) enHit = usSongs[flatIdx];
+
+          const prevObj = typeof ref.s === 'object' && ref.s !== null ? ref.s : {};
+          const existingKo = prevObj.koTitle || (hasKorean(cleanSong) ? cleanSong : '');
+          const existingEn = prevObj.enTitle || (!hasKorean(cleanSong) && cleanSong ? cleanSong : '');
+
+          const officialEnFromDb = (enHit && !hasKorean(enHit.trackName))
+            ? enHit.trackName.trim()
+            : ((hit && !hasKorean(hit.trackName)) ? hit.trackName.trim() : '');
+
+          const finalEnTitle = officialEnFromDb || existingEn;
+          const finalKoTitle = existingKo || ((hit && hasKorean(hit.trackName)) ? hit.trackName.trim() : '');
+
           if (hit) {
             const pUrl = hit.previewUrl || '';
             const aUrl = hit.trackViewUrl || bestCol.collectionViewUrl || '';
-            ref.g.songs[ref.tIdx] = { title: rawTitle, previewUrl: pUrl, appleMusicUrl: aUrl, verified: true };
+            ref.g.songs[ref.tIdx] = {
+              title: rawTitle,
+              koTitle: finalKoTitle,
+              enTitle: finalEnTitle,
+              previewUrl: pUrl,
+              appleMusicUrl: aUrl,
+              verified: true
+            };
             if (pUrl) connected++;
-          } else if (bestCol.collectionViewUrl) {
-            ref.g.songs[ref.tIdx] = { title: rawTitle, previewUrl: '', appleMusicUrl: bestCol.collectionViewUrl, verified: true };
+          } else {
+            ref.g.songs[ref.tIdx] = {
+              title: rawTitle,
+              koTitle: finalKoTitle,
+              enTitle: finalEnTitle,
+              previewUrl: prevObj.previewUrl || '',
+              appleMusicUrl: bestCol.collectionViewUrl || prevObj.appleMusicUrl || '',
+              verified: true
+            };
           }
         });
 
@@ -2973,7 +3072,7 @@ JSON format:
       if (!album || !album.tracks || album.tracks.length === 0) return;
 
       const contentEl = document.getElementById(`tracks-content-${album.id}`);
-      if (contentEl) contentEl.innerHTML = `<div class="tracklist-empty">Linking Apple Music previews...</div>`;
+      if (contentEl) contentEl.innerHTML = `<div class="tracklist-empty">Linking Apple Music previews & official titles...</div>`;
 
       const res = await resolveAppleMusicAlbumBundle(album);
       saveAndRender();
@@ -2982,10 +3081,10 @@ JSON format:
 
       if (res.connected > 0) {
         alert(lang === 'ko'
-          ? `총 ${res.total}곡 중 ${res.connected}곡에 미리듣기와 애플뮤직 링크가 연결되었습니다.`
-          : `Linked 30s previews for ${res.connected} of ${res.total} tracks.`);
+          ? `총 ${res.total}곡 중 ${res.connected}곡에 미리듣기와 공식 음원 DB 곡명이 연결되었습니다.`
+          : `Linked 30s previews & official DB titles for ${res.connected} of ${res.total} tracks.`);
       } else if (res.foundAlbum) {
-        alert(lang === 'ko' ? '애플뮤직 앨범 페이지와 연결되었습니다.' : 'Linked to Apple Music album page.');
+        alert(lang === 'ko' ? '애플뮤직 앨범 및 공식 곡명과 연결되었습니다.' : 'Linked to Apple Music album & official titles.');
       } else {
         alert(lang === 'ko' ? '애플뮤직 DB에 해당 판본이 미등록 상태입니다.' : 'Exact pressing not found on Apple Music.');
       }
@@ -2996,7 +3095,7 @@ JSON format:
       const song = album?.tracks?.[sideIdx]?.songs?.[songIdx];
       if (!album || !song) return;
 
-      const rawTitle = (typeof song === 'string' ? song : song.title || '').replace(/^\d+\.\s*/, '').trim();
+      const rawTitle = getSongCleanTitle(song);
       const searchQuery = `${splitArtistNames(album.artist)[0] || album.artist} ${rawTitle}`.trim();
 
       const openDirectUrl = (targetUrl) => {
@@ -3091,6 +3190,18 @@ JSON format:
       const tracksOnly = (rawTracklist || []).filter(t => t && t.type_ !== 'heading' && t.title);
       if (tracksOnly.length === 0) return [];
 
+      const makeObj = (rawTitle, idx) => {
+        const clean = rawTitle.trim();
+        return {
+          title: `${idx}. ${clean}`,
+          koTitle: hasKorean(clean) ? clean : '',
+          enTitle: !hasKorean(clean) ? clean : '',
+          previewUrl: '',
+          appleMusicUrl: '',
+          verified: true
+        };
+      };
+
       const hasAlphaPos = tracksOnly.some(t => /^[A-Z]\d*/i.test(String(t.position || '').trim()));
       if ((media === 'LP' || media === 'TAPE') && hasAlphaPos) {
         const sideMap = new Map();
@@ -3100,7 +3211,7 @@ JSON format:
           const sideLabel = m ? `Side ${m[1].toUpperCase()}` : 'Side A';
           if (!sideMap.has(sideLabel)) sideMap.set(sideLabel, []);
           const arr = sideMap.get(sideLabel);
-          arr.push({ title: `${arr.length + 1}. ${t.title.trim()}`, previewUrl: '', appleMusicUrl: '', verified: true });
+          arr.push(makeObj(t.title, arr.length + 1));
         });
         return Array.from(sideMap.entries()).map(([side, songs]) => ({ side, songs }));
       }
@@ -3112,20 +3223,20 @@ JSON format:
           ['Side A', 'Side B', 'Side C', 'Side D'].forEach((label, idx) => {
             const part = tracksOnly.slice(idx * chunk, (idx + 1) * chunk);
             if (part.length > 0) {
-              out.push({ side: label, songs: part.map((t, i) => ({ title: `${i + 1}. ${t.title.trim()}`, previewUrl: '', appleMusicUrl: '', verified: true })) });
+              out.push({ side: label, songs: part.map((t, i) => makeObj(t.title, i + 1)) });
             }
           });
           return out;
         }
         const half = Math.ceil(tracksOnly.length / 2);
-        const out = [{ side: 'Side A', songs: tracksOnly.slice(0, half).map((t, i) => ({ title: `${i + 1}. ${t.title.trim()}`, previewUrl: '', appleMusicUrl: '', verified: true })) }];
+        const out = [{ side: 'Side A', songs: tracksOnly.slice(0, half).map((t, i) => makeObj(t.title, i + 1)) }];
         if (tracksOnly.length > half) {
-          out.push({ side: 'Side B', songs: tracksOnly.slice(half).map((t, i) => ({ title: `${i + 1}. ${t.title.trim()}`, previewUrl: '', appleMusicUrl: '', verified: true })) });
+          out.push({ side: 'Side B', songs: tracksOnly.slice(half).map((t, i) => makeObj(t.title, i + 1)) });
         }
         return out;
       }
 
-      return [{ side: 'Tracklist', songs: tracksOnly.map((t, i) => ({ title: `${i + 1}. ${t.title.trim()}`, previewUrl: '', appleMusicUrl: '', verified: true })) }];
+      return [{ side: 'Tracklist', songs: tracksOnly.map((t, i) => makeObj(t.title, i + 1)) }];
     }
 
     async function fetchDiscogsReleaseDetails(releaseId, media, token) {
@@ -3242,7 +3353,17 @@ JSON format:
 
     // === iTunes / Discogs 통합 검색 ===
     function formatItunesSongs(rawSongs, media) {
-      const toSongObj = (s, num) => ({ title: `${num}. ${s.trackName}`, previewUrl: s.previewUrl || '', appleMusicUrl: s.trackViewUrl || '', verified: true });
+      const toSongObj = (s, num) => {
+        const clean = String(s.trackName || '').trim();
+        return {
+          title: `${num}. ${clean}`,
+          koTitle: hasKorean(clean) ? clean : '',
+          enTitle: !hasKorean(clean) ? clean : '',
+          previewUrl: s.previewUrl || '',
+          appleMusicUrl: s.trackViewUrl || '',
+          verified: true
+        };
+      };
       let formattedTracks = [];
 
       if (media === 'LP' || media === 'TAPE') {
@@ -3279,74 +3400,123 @@ JSON format:
       return formattedTracks;
     }
 
-    async function localizeTracksToKorean(title, artist, mustListen, genre, formattedTracks, forceRun = false) {
-      if (!localStorage.getItem('gemini_api_key') || !Array.isArray(formattedTracks) || formattedTracks.length === 0) {
+    async function syncBilingualTrackTitles(album, formattedTracks, forceRun = false) {
+      if (!Array.isArray(formattedTracks) || formattedTracks.length === 0) {
         return { tracks: formattedTracks, error: null };
       }
-
-      const mustText = Array.isArray(mustListen) ? mustListen.join(' ') : (mustListen || '');
-      const isKoreanAlbum = forceRun || hasKorean(title) || hasKorean(artist) || hasKorean(mustText) || normalizeGenre(genre) === 'K-POP';
-      if (!isKoreanAlbum) return { tracks: formattedTracks, error: null };
 
       const flatRefs = [];
       formattedTracks.forEach(group => {
         (group.songs || []).forEach((song, idx) => {
           const fullTitle = typeof song === 'string' ? song : (song.title || '');
           const m = fullTitle.match(/^(\d+\.\s*)(.*)$/);
-          flatRefs.push({ group, idx, song, prefix: m ? m[1] : `${idx + 1}. `, rawTitle: m ? m[2] : fullTitle });
+          const prefix = m ? m[1] : `${idx + 1}. `;
+          const rawTitle = m ? m[2].trim() : fullTitle.trim();
+          const obj = (typeof song === 'object' && song !== null)
+            ? song
+            : { title: fullTitle, koTitle: '', enTitle: '', previewUrl: '', appleMusicUrl: '', verified: true };
+
+          if (!obj.koTitle && hasKorean(rawTitle)) obj.koTitle = rawTitle;
+          if (!obj.enTitle && !hasKorean(rawTitle) && rawTitle) obj.enTitle = rawTitle;
+
+          flatRefs.push({ group, idx, obj, prefix, rawTitle });
         });
       });
 
-      const koCount = flatRefs.filter(r => hasKorean(r.rawTitle)).length;
-      if (!forceRun && (flatRefs.length === 0 || koCount >= flatRefs.length / 2)) {
-        return { tracks: formattedTracks, error: null };
-      }
-
       try {
-        if (!forceRun) await sleep(600);
-        const numberedInput = flatRefs.map((r, i) => `${i + 1}. ${r.rawTitle}`).join('\n');
-        const prompt = `한국 음반 "${title}" (아티스트: "${artist}")의 영문 표기 수록곡 목록이야.
-실제 한국에 발매된 이 음반의 정확한 공식 한국어 곡명으로 바꿔줘.
-순서대로 정확히 ${flatRefs.length}개의 문자열 배열만 JSON으로 출력해.
-입력:\n${numberedInput}\n출력: { "titles": ["곡명1", "곡명2"] }`;
+        const bestCol = await findBestItunesCollection(album);
+        if (bestCol) {
+          const [krSongs, usSongs] = await Promise.all([
+            fetchItunesTrackListByCollectionId(bestCol.collectionId, ['&country=KR']),
+            fetchItunesTrackListByCollectionId(bestCol.collectionId, ['&country=US'])
+          ]);
 
-        const parsed = await callGeminiJson([{ text: prompt }]);
-        const titles = Array.isArray(parsed) ? parsed : parsed.titles;
+          const useKrOrder = krSongs.length > 0 && Math.abs(krSongs.length - flatRefs.length) <= 2;
+          const useUsOrder = usSongs.length > 0 && Math.abs(usSongs.length - flatRefs.length) <= 2;
 
-        if (Array.isArray(titles) && titles.length > 0) {
-          const count = Math.min(titles.length, flatRefs.length);
-          for (let i = 0; i < count; i++) {
-            let cleanKo = String(titles[i] || '').replace(/^\d+\.\s*/, '').trim();
-            if (cleanKo.includes(' - ') && cleanKo.split(' - ')[1].length > 8) cleanKo = cleanKo.split(' - ')[0].trim();
-            if (!cleanKo) continue;
-            const ref = flatRefs[i];
-            const newTitle = `${ref.prefix}${cleanKo}`;
-            if (typeof ref.song === 'object' && ref.song !== null) ref.song.title = newTitle;
-            else ref.group.songs[ref.idx] = newTitle;
-          }
+          flatRefs.forEach((ref, flatIdx) => {
+            const keyTitle = ref.obj.koTitle || ref.obj.enTitle || ref.rawTitle;
+            let krHit = krSongs.find(it => isSameSongTitle(it.trackName, keyTitle))
+              || (ref.obj.enTitle ? krSongs.find(it => isSameSongTitle(it.trackName, ref.obj.enTitle)) : null)
+              || ((useKrOrder && krSongs[flatIdx]) ? krSongs[flatIdx] : null);
+
+            let usHit = usSongs.find(it => krHit && it.trackNumber === krHit.trackNumber && it.discNumber === krHit.discNumber)
+              || usSongs.find(it => isSameSongTitle(it.trackName, keyTitle))
+              || (ref.obj.enTitle ? usSongs.find(it => isSameSongTitle(it.trackName, ref.obj.enTitle)) : null)
+              || ((useUsOrder && usSongs[flatIdx]) ? usSongs[flatIdx] : null);
+
+            if (krHit && hasKorean(krHit.trackName)) {
+              ref.obj.koTitle = krHit.trackName.trim();
+            }
+            if (usHit && !hasKorean(usHit.trackName)) {
+              ref.obj.enTitle = usHit.trackName.trim();
+            } else if (krHit && !hasKorean(krHit.trackName) && !ref.obj.enTitle) {
+              ref.obj.enTitle = krHit.trackName.trim();
+            }
+
+            if (krHit?.previewUrl && !ref.obj.previewUrl) ref.obj.previewUrl = krHit.previewUrl;
+            if (usHit?.previewUrl && !ref.obj.previewUrl) ref.obj.previewUrl = usHit.previewUrl;
+            if (krHit?.trackViewUrl && !ref.obj.appleMusicUrl) ref.obj.appleMusicUrl = krHit.trackViewUrl;
+          });
         }
-        return { tracks: formattedTracks, error: null };
-      } catch (e) {
-        return { tracks: formattedTracks, error: e.message };
+      } catch (e) {}
+
+      const missingEnRefs = flatRefs.filter(r => !r.obj.enTitle && hasKorean(r.obj.koTitle || r.rawTitle));
+      const missingKoRefs = flatRefs.filter(r => !r.obj.koTitle && !hasKorean(r.obj.enTitle || r.rawTitle) && hasKorean(album.title || album.artist));
+
+      if ((missingEnRefs.length > 0 || missingKoRefs.length > 0 || forceRun) && localStorage.getItem('gemini_api_key')) {
+        try {
+          if (missingEnRefs.length > 0) {
+            const numberedEn = missingEnRefs.map((r, i) => `${i + 1}. ${r.obj.koTitle || r.rawTitle}`).join('\n');
+            const promptEn = `Release: "${album.title}" by "${album.artist}" (${album.year || ''}).
+Provide the official English release track titles (or accurate English titles for international search) for each Korean track below.
+Output ONLY JSON with exact ${missingEnRefs.length} items:
+${numberedEn}
+Format: { "titles": ["Title 1", "Title 2"] }`;
+
+            const parsedEn = await callGeminiJson([{ text: promptEn }]);
+            const enList = Array.isArray(parsedEn) ? parsedEn : parsedEn.titles;
+            if (Array.isArray(enList)) {
+              for (let i = 0; i < Math.min(enList.length, missingEnRefs.length); i++) {
+                const cleanEn = String(enList[i] || '').replace(/^\d+\.\s*/, '').trim();
+                if (cleanEn) missingEnRefs[i].obj.enTitle = cleanEn;
+              }
+            }
+          }
+
+          if (missingKoRefs.length > 0) {
+            const numberedKo = missingKoRefs.map((r, i) => `${i + 1}. ${r.obj.enTitle || r.rawTitle}`).join('\n');
+            const promptKo = `한국 음반 "${album.title}" (아티스트: "${album.artist}")의 영문 곡명 목록이야.
+공식 한국어 곡명으로 바꿔줘. 정확히 ${missingKoRefs.length}개만 JSON으로 출력해:
+${numberedKo}
+형식: { "titles": ["곡명1", "곡명2"] }`;
+
+            const parsedKo = await callGeminiJson([{ text: promptKo }]);
+            const koList = Array.isArray(parsedKo) ? parsedKo : parsedKo.titles;
+            if (Array.isArray(koList)) {
+              for (let i = 0; i < Math.min(koList.length, missingKoRefs.length); i++) {
+                const cleanKo = String(koList[i] || '').replace(/^\d+\.\s*/, '').trim();
+                if (cleanKo) missingKoRefs[i].obj.koTitle = cleanKo;
+              }
+            }
+          }
+        } catch (e) {
+          if (forceRun) return { tracks: formattedTracks, error: e.message };
+        }
       }
+
+      flatRefs.forEach(ref => {
+        const activeTitle = ref.obj.koTitle || ref.obj.enTitle || ref.rawTitle;
+        ref.obj.title = `${ref.prefix}${activeTitle}`;
+        ref.group.songs[ref.idx] = ref.obj;
+      });
+
+      return { tracks: formattedTracks, error: null };
     }
 
-    async function convertTracksKoreanNow(id) {
-      const album = albums.find(a => String(a.id) === String(id));
-      if (!album || !album.tracks || album.tracks.length === 0) return;
-      if (!localStorage.getItem('gemini_api_key')) {
-        document.getElementById('apiCard').classList.remove('hidden');
-        alert(lang === 'ko' ? '먼저 설정에서 API 키를 입력해 주세요.' : 'Please set Gemini API Key first.');
-        return;
-      }
-
-      const contentEl = document.getElementById(`tracks-content-${album.id}`);
-      if (contentEl) contentEl.innerHTML = `<div class="tracklist-empty">Converting track titles...</div>`;
-      const result = await localizeTracksToKorean(album.title, album.artist, album.mustListen, album.genre, album.tracks, true);
-      if (result.error) alert(`Error:\n${result.error}`);
-      else { album.tracks = result.tracks; saveAndRender(); }
-      document.getElementById(`tracks-${album.id}`)?.classList.add('open');
-      document.getElementById(`card-${album.id}`)?.classList.add('is-selected');
+    async function localizeTracksToKorean(title, artist, mustListen, genre, formattedTracks, forceRun = false) {
+      const dummyAlbum = { title, artist, mustListen, genre, tracks: formattedTracks };
+      return syncBilingualTrackTitles(dummyAlbum, formattedTracks, forceRun);
     }
 
     let jsonpSeq = 0;
@@ -3818,16 +3988,18 @@ JSON format:
       if (openPickerAfter) openPickerModal(targetId);
     }
 
-    // === 수록곡 직접 수정 ===
+    // === 수록곡 직접 수정 (KO/EN 양쪽 제목 보존) ===
     function openTrackEditModal(id) {
       const album = albums.find(a => String(a.id) === String(id));
       if (!album) return;
       trackEditingAlbumId = album.id;
       const lines = [];
-      (album.tracks || []).forEach(group => {
+      (album.tracks || []).forEach((group, gIdx) => {
         if (group.side) lines.push(`[${group.side}]`);
-        (group.songs || []).forEach(s => lines.push(typeof s === 'string' ? s : (s.title || '')));
-        lines.push('');
+        (group.songs || []).forEach((s, tIdx) => {
+          lines.push(getSongDisplayTitle(s, tIdx + 1));
+        });
+        if (gIdx < (album.tracks || []).length - 1) lines.push('');
       });
       document.getElementById('trackEditTextarea').value = lines.join('\n').trim();
       document.getElementById('trackEditModal').classList.add('open');
@@ -3845,9 +4017,18 @@ JSON format:
       const metaMap = new Map();
       (album.tracks || []).forEach(g => {
         (g.songs || []).forEach(s => {
-          if (typeof s === 'object' && s.title) {
-            const clean = s.title.replace(/^\d+\.\s*/, '').trim().toLowerCase();
-            metaMap.set(clean, { previewUrl: s.previewUrl || '', appleMusicUrl: s.appleMusicUrl || '', verified: !!s.verified });
+          if (typeof s === 'object' && s) {
+            const keys = [s.title, s.koTitle, s.enTitle]
+              .map(x => String(x || '').replace(/^\d+\.\s*/, '').trim().toLowerCase())
+              .filter(Boolean);
+            const meta = {
+              koTitle: s.koTitle || '',
+              enTitle: s.enTitle || '',
+              previewUrl: s.previewUrl || '',
+              appleMusicUrl: s.appleMusicUrl || '',
+              verified: !!s.verified
+            };
+            keys.forEach(k => metaMap.set(k, meta));
           }
         });
       });
@@ -3870,9 +4051,30 @@ JSON format:
           }
           const num = currentGroup.songs.length + 1;
           const titleWithNum = /^\d+\./.test(trimmed) ? trimmed : `${num}. ${trimmed}`;
-          const cleanKey = titleWithNum.replace(/^\d+\.\s*/, '').trim().toLowerCase();
-          const prevMeta = metaMap.get(cleanKey) || { previewUrl: '', appleMusicUrl: '', verified: true };
-          currentGroup.songs.push({ title: titleWithNum, previewUrl: prevMeta.previewUrl, appleMusicUrl: prevMeta.appleMusicUrl, verified: prevMeta.verified });
+          const cleanText = titleWithNum.replace(/^\d+\.\s*/, '').trim();
+          const prevMeta = metaMap.get(cleanText.toLowerCase()) || {
+            koTitle: '',
+            enTitle: '',
+            previewUrl: '',
+            appleMusicUrl: '',
+            verified: true
+          };
+
+          const nextKo = lang === 'ko'
+            ? (hasKorean(cleanText) ? cleanText : prevMeta.koTitle)
+            : (prevMeta.koTitle || (hasKorean(cleanText) ? cleanText : ''));
+          const nextEn = lang === 'en'
+            ? (!hasKorean(cleanText) ? cleanText : prevMeta.enTitle)
+            : (prevMeta.enTitle || (!hasKorean(cleanText) ? cleanText : ''));
+
+          currentGroup.songs.push({
+            title: titleWithNum,
+            koTitle: nextKo,
+            enTitle: nextEn,
+            previewUrl: prevMeta.previewUrl,
+            appleMusicUrl: prevMeta.appleMusicUrl,
+            verified: prevMeta.verified
+          });
         }
       }
 
@@ -3890,12 +4092,22 @@ JSON format:
       const song = album?.tracks?.[sideIdx]?.songs?.[songIdx];
       if (!album || !song) return;
 
-      const rawTitle = (typeof song === 'string' ? song : song.title || '').replace(/^\d+\.\s*/, '').trim();
+      const candidates = Array.from(new Set([
+        getSongCleanTitle(song),
+        typeof song === 'object' ? String(song.koTitle || '').replace(/^\d+\.\s*/, '').trim() : '',
+        typeof song === 'object' ? String(song.enTitle || '').replace(/^\d+\.\s*/, '').trim() : ''
+      ].filter(Boolean)));
+
       if (!Array.isArray(album.mustListen)) album.mustListen = [];
 
-      const existingIdx = album.mustListen.findIndex(m => m.toLowerCase() === rawTitle.toLowerCase());
-      if (existingIdx >= 0) album.mustListen.splice(existingIdx, 1);
-      else album.mustListen.push(rawTitle);
+      const existingIdx = album.mustListen.findIndex(m =>
+        candidates.some(c => c.toLowerCase() === m.toLowerCase())
+      );
+      if (existingIdx >= 0) {
+        album.mustListen.splice(existingIdx, 1);
+      } else {
+        album.mustListen.push(candidates[0]);
+      }
 
       saveAndRender();
       document.getElementById(`tracks-${album.id}`)?.classList.add('open');
@@ -3991,7 +4203,6 @@ JSON format:
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 18px;">
           <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(album.id)}')">${t('editBtn')}</button>
           <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">${t('previewBtn')}</button>
-          <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">${t('koConvertBtn')}</button>
           <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">${t('trackEditBtn')}</button>
           <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">${t('dbSearchBtn')}</button>
         </div>
@@ -4040,7 +4251,9 @@ JSON format:
         const haystack = [
           a.title, a.artist, a.catalogNumber, a.barcode, a.country, a.year,
           a.reviewSummary, a.reviewSummaryKo, a.reviewSummaryEn,
-          ...(a.tracks || []).flatMap(g => (g.songs || []).map(s => typeof s === 'string' ? s : s.title))
+          ...(a.tracks || []).flatMap(g => (g.songs || []).flatMap(s =>
+            typeof s === 'string' ? [s] : [s.title, s.koTitle, s.enTitle]
+          ))
         ].join(' ').toLowerCase();
         return haystack.includes(q);
       });
@@ -4068,9 +4281,15 @@ JSON format:
       if (mustList.length === 0) return '';
       const allTrackNames = [];
       (album.tracks || []).forEach(g => {
-        (g.songs || []).forEach(s => {
-          const t = (typeof s === 'string' ? s : s.title || '').replace(/^\d+\.\s*/, '').trim().toLowerCase();
-          if (t) allTrackNames.push(t);
+        (g.songs || []).forEach((s, idx) => {
+          const disp = getSongDisplayTitle(s, idx + 1).replace(/^\d+\.\s*/, '').trim().toLowerCase();
+          if (disp) allTrackNames.push(disp);
+          if (typeof s === 'object' && s) {
+            [s.koTitle, s.enTitle].forEach(alt => {
+              const ca = String(alt || '').replace(/^\d+\.\s*/, '').trim().toLowerCase();
+              if (ca) allTrackNames.push(ca);
+            });
+          }
         });
       });
 
@@ -4093,18 +4312,29 @@ JSON format:
         <div class="side-box">
           <div class="side-title">${escapeHtml(group.side || '')}</div>
           ${(group.songs || []).map((song, tIdx) => {
-            const songTitle = typeof song === 'string' ? song : (song.title || '');
+            const songTitle = getSongDisplayTitle(song, tIdx + 1);
             const cleanTitle = songTitle.replace(/^\d+\.\s*/, '').trim();
+            const altTitles = [cleanTitle];
+            if (typeof song === 'object' && song) {
+              if (song.koTitle) altTitles.push(String(song.koTitle).replace(/^\d+\.\s*/, '').trim());
+              if (song.enTitle) altTitles.push(String(song.enTitle).replace(/^\d+\.\s*/, '').trim());
+            }
+
             const isMust = mustList.some(m => {
               const nm = m.toLowerCase().trim();
-              const ct = cleanTitle.toLowerCase();
-              return ct === nm || ct.includes(nm) || nm.includes(ct);
+              return altTitles.some(ct => {
+                const lc = ct.toLowerCase();
+                return lc === nm || lc.includes(nm) || nm.includes(lc);
+              });
             });
             const previewUrl = (typeof song === 'object' && song.verified) ? (song.previewUrl || '') : '';
+            const subTooltip = (typeof song === 'object' && song && (song.enTitle || song.koTitle))
+              ? `${song.koTitle || ''} ${song.enTitle ? '(' + song.enTitle + ')' : ''}`.trim()
+              : songTitle;
 
             return `
               <div class="song-row">
-                <span class="song-name ${isMust ? 'is-must' : ''}" title="${escapeHtml(songTitle)}">${escapeHtml(songTitle)}</span>
+                <span class="song-name ${isMust ? 'is-must' : ''}" title="${escapeHtml(subTooltip)}">${escapeHtml(songTitle)}</span>
                 <div class="song-btns">
                   <button class="icon-btn ${isMust ? 'fire-on' : ''}" onclick="toggleMustListenByIndex('${escapeHtml(album.id)}', ${sIdx}, ${tIdx})" title="Key Track">${isMust ? SVG_STAR_FILL : SVG_STAR}</button>
                   ${previewUrl ? `<button class="icon-btn" onclick="toggleAudioPreview(this, '${escapeHtml(previewUrl)}')" title="30s Preview">${SVG_PLAY}</button>` : ''}
@@ -4250,7 +4480,6 @@ JSON format:
           <div class="tracks-header">
             <div class="tracks-header-title">${t('tracksTitle')}</div>
             <div class="tracks-header-btns">
-              <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">${t('koConvertBtn')}</button>
               <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">${t('trackEditBtn')}</button>
             </div>
           </div>
@@ -4437,7 +4666,6 @@ JSON format:
                 <span class="tracks-header-title">${t('tracksTitle')}</span>
                 <div class="tracks-header-btns">
                   <button class="btn btn-sm" onclick="fillPreviewsNow('${escapeHtml(album.id)}')">${t('previewBtn')}</button>
-                  <button class="btn btn-sm" onclick="convertTracksKoreanNow('${escapeHtml(album.id)}')">${t('koConvertBtn')}</button>
                   <button class="btn btn-sm" onclick="openTrackEditModal('${escapeHtml(album.id)}')">${t('trackEditBtn')}</button>
                   <button class="btn btn-sm" onclick="openPickerModal('${escapeHtml(album.id)}')">${t('dbSearchBtn')}</button>
                 </div>
