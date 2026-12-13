@@ -622,17 +622,17 @@
     const parseVolNum = (v) => { const m = String(v || '').match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
 
-    function getComicBadgeText(item) {
-      const latest = Number(item.latestVol || 0);
-      const ownedMax = parseVolNum(item.ownedVol);
-      if (!latest || latest <= ownedMax) return '';
-      const startVol = ownedMax + 1;
-      if (item.status === '완결') {
-        const rangeText = startVol === latest ? `${latest}권` : `${startVol}~${latest}권`;
-        return `미소장 ${rangeText}`;
-      }
-      return `NEW VOL.${latest}`;
-    }
+  function getComicBadgeText(item) {
+  const latest = Number(item.latestVol || 0);
+  const ownedMax = parseVolNum(item.ownedVol);
+  if (!latest || latest <= ownedMax) return '';
+  const startVol = ownedMax + 1;
+  const rangeText = startVol === latest ? `${latest}권` : `${startVol}~${latest}권`;
+  if (item.status === '완결') {
+    return `미소장 ${rangeText}`;
+  }
+  return `NEW ${rangeText}`;
+}
 
     window.addEventListener('DOMContentLoaded', async () => {
       try {
