@@ -1304,7 +1304,7 @@
 
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
-        <a class="icon-action-btn" href="archive_manager.html" style="text-decoration:none;">ARCHIVE</a>
+       <a class="icon-action-btn" href="archive_manager.html" onclick="event.preventDefault(); location.href='archive_manager.html';" style="text-decoration:none;">ARCHIVE</a>
         <button id="langToggleBtn" class="icon-action-btn" onclick="toggleLanguage()" title="Switch Language">KO</button>
         <button class="icon-action-btn" onclick="pullFromSheet(true)" title="Sync">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
