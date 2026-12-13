@@ -794,6 +794,21 @@
       throw new Error(lastErr);
     }
 
+    async function fetchComicLatestVolFromKakao(title, author = '') {
+      const sheetUrl = localStorage.getItem('sheet_sync_url');
+      if (!sheetUrl || !String(title || '').trim()) return 0;
+      const sep = sheetUrl.includes('?') ? '&' : '?';
+      const res = await fetch(
+        `${sheetUrl}${sep}type=comic_check&title=${encodeURIComponent(String(title).trim())}&author=${encodeURIComponent(String(author || '').trim())}&t=${Date.now()}`,
+        { redirect: 'follow', cache: 'no-store' }
+      );
+      const data = await res.json();
+      if (data.status === 'ok' && Number(data.latestVol) > 0) {
+        return Number(data.latestVol);
+      }
+      return 0;
+    }
+
     function resizeImage(file, maxDim = 760) {
       return new Promise((resolve, reject) => {
         const r = new FileReader();
@@ -876,6 +891,16 @@
           ]);
         }
 
+        if (currentCat === 'comics' && parsed.title && localStorage.getItem('sheet_sync_url')) {
+          setStatus('카카오 도서 검색으로 최신 발간 권수를 조회하는 중...');
+          try {
+            const kakaoLatestVol = await fetchComicLatestVolFromKakao(parsed.title, parsed.author || '');
+            if (kakaoLatestVol > 0) {
+              parsed.latestVol = kakaoLatestVol;
+            }
+          } catch (err) {}
+        }
+
         const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
         const dup = (archive[currentCat] || []).find(item => {
           if (currentCat === 'lego') {
@@ -946,17 +971,11 @@
       }
       if (showFeedback) setStatus(`연재중 만화책 ${targets.length}종의 최신 정발 권수를 확인 중...`);
       try {
-        const sep = url.includes('?') ? '&' : '?';
         let newCount = 0;
         for (const item of targets) {
-          const res = await fetch(`${url}${sep}type=comic_check&title=${encodeURIComponent(item.title)}&author=${encodeURIComponent(item.author || '')}&t=${Date.now()}`, {
-            redirect: 'follow', cache: 'no-store'
-          });
-          const data = await res.json();
-          if (data.status === 'ok' && data.latestVol > 0) {
-            if (data.latestVol > Number(item.latestVol || 0)) {
-              item.latestVol = data.latestVol;
-            }
+          const latestVol = await fetchComicLatestVolFromKakao(item.title, item.author || '');
+          if (latestVol > 0 && latestVol > Number(item.latestVol || 0)) {
+            item.latestVol = latestVol;
           }
           if (hasComicNew(item)) newCount++;
         }
