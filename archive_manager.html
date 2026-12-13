@@ -639,9 +639,6 @@
       if (localStorage.getItem('sheet_sync_url')) {
         await pullFromSheet(false);
       }
-      if (currentCat === 'comics' && localStorage.getItem('gemini_api_key')) {
-        checkComicNewReleases(false);
-      }
     });
 
     function switchCategory(cat, doRender = true) {
@@ -769,32 +766,27 @@
       pushToSheet();
     }
 
-    // === Gemini Vision & 실시간 구글 검색 ===
-    async function callGeminiJson(parts, useSearch = false) {
+    // === Gemini Vision 스캔 ===
+    async function callGeminiJson(parts) {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) throw new Error('설정에서 Gemini API 키를 먼저 입력해 주세요.');
       let lastErr = 'AI 분석 실패';
       for (const model of GEMINI_MODELS) {
         try {
-          const body = { contents: [{ parts }] };
-          if (useSearch) {
-            body.tools = [{ google_search: {} }];
-          } else {
-            body.generationConfig = { responseMimeType: 'application/json' };
-          }
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
           });
           const data = await res.json();
           if (data.error) {
             lastErr = `${model}: ${data.error.message || 'API Error'}`;
             continue;
           }
-          const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n').trim();
-          const cleaned = text.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
-          const match = cleaned.match(/\{[\s\S]*\}/);
-          return JSON.parse(match ? match[0] : cleaned);
+          const raw = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```json\s*/i, '').replace(/```$/, '').trim();
+          return JSON.parse(raw);
         } catch (e) {
           lastErr = `${model}: ${e.message}`;
         }
@@ -940,33 +932,37 @@
       }
     }
 
-    // === 만화책 신간 일괄 체크 (구글 실시간 검색) ===
+    // === 만화책 신간 일괄 체크 (Apps Script + 카카오 도서 API) ===
     async function checkComicNewReleases(showFeedback) {
-      const targets = (archive.comics || []).filter(c => c.title);
+      const targets = (archive.comics || []).filter(c => c.title && c.status !== '완결');
+      const url = localStorage.getItem('sheet_sync_url');
+      if (!url) {
+        if (showFeedback) alert('설정에서 Google Sheets Apps Script URL을 먼저 입력해 주세요.');
+        return;
+      }
       if (targets.length === 0) {
-        if (showFeedback) alert('등록된 만화책이 없습니다.');
+        if (showFeedback) alert('체크할 연재중 만화책이 없습니다.');
         return;
       }
-      if (!localStorage.getItem('gemini_api_key')) {
-        if (showFeedback) alert('설정에서 Gemini API 키를 입력해 주세요.');
-        return;
-      }
-      if (showFeedback) setStatus(`만화책 ${targets.length}종의 최신 정발 권수를 구글 실시간 검색 중...`);
+      if (showFeedback) setStatus(`연재중 만화책 ${targets.length}종의 최신 정발 권수를 확인 중...`);
       try {
-        const list = targets.map((c, i) => `${i}. ${c.title} (작가: ${c.author || ''}, 현재 상태: ${c.status || ''})`).join('\n');
-        const prompt = `Use Google Search to check the latest officially published Korean edition (한국 정발 단행본) volume number as of today for each manga/comic below, and whether the series is completed ("완결" or "연재중"). Return ONLY valid JSON with no extra text: {"results":[{"index":0,"latestVol":17,"status":"연재중"}]}\n\n${list}`;
-        const res = await callGeminiJson([{ text: prompt }], true);
+        const sep = url.includes('?') ? '&' : '?';
         let newCount = 0;
-        (res.results || []).forEach(r => {
-          const item = targets[r.index];
-          if (!item) return;
-          if (r.latestVol) item.latestVol = Number(r.latestVol);
-          if (r.status === '완결') item.status = '완결';
+        for (const item of targets) {
+          const res = await fetch(`${url}${sep}type=comic_check&title=${encodeURIComponent(item.title)}&author=${encodeURIComponent(item.author || '')}&t=${Date.now()}`, {
+            redirect: 'follow', cache: 'no-store'
+          });
+          const data = await res.json();
+          if (data.status === 'ok' && data.latestVol > 0) {
+            if (data.latestVol > Number(item.latestVol || 0)) {
+              item.latestVol = data.latestVol;
+            }
+          }
           if (hasComicNew(item)) newCount++;
-        });
+        }
         saveAll();
         if (showFeedback) {
-          setStatus(newCount > 0 ? `미소장/신간이 있는 작품이 ${newCount}건 있습니다.` : '모든 작품이 최신 소장 상태입니다.');
+          setStatus(newCount > 0 ? `미소장/신간이 있는 작품이 ${newCount}건 있습니다.` : '모든 연재중 작품이 최신 소장 상태입니다.');
           setTimeout(() => setStatus(''), 4000);
         }
       } catch (e) {
