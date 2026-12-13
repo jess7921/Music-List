@@ -611,6 +611,18 @@
     const parseVolNum = (v) => { const m = String(v || '').match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
 
+    function getComicBadgeText(item) {
+      const latest = Number(item.latestVol || 0);
+      const ownedMax = parseVolNum(item.ownedVol);
+      if (!latest || latest <= ownedMax) return '';
+      const startVol = ownedMax + 1;
+      if (item.status === '완결') {
+        const rangeText = startVol === latest ? `${latest}권` : `${startVol}~${latest}권`;
+        return `미소장 ${rangeText}`;
+      }
+      return `NEW VOL.${latest}`;
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
       try {
         const saved = localStorage.getItem('my_archive_v1');
@@ -1121,11 +1133,6 @@
       ];
     }
 
-    function getComicBadgeText(item) {
-      if (item.status === '완결') return `NEW VOL.${item.latestVol} (미소장)`;
-      return `NEW VOL.${item.latestVol}`;
-    }
-
     function buildShowcaseHtml(item) {
       const rows = buildSpecRows(item).filter(r => r[1]).map(r =>
         `<div class="spec-row"><span class="spec-key">${r[0]}</span><span class="spec-val ${r[2] ? 'gold' : ''}">${escapeHtml(r[1])}</span></div>`
@@ -1133,7 +1140,7 @@
 
       const rating = Number(item.rating || 0);
       const starsHtml = rating ? `<div class="showcase-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</div>` : '';
-      const isNew = currentCat === 'comics' && hasComicNew(item);
+      const badgeText = currentCat === 'comics' ? getComicBadgeText(item) : '';
 
       const extraLinks = currentCat === 'lego' && item.setNumber ? `
         <a class="btn btn-sm btn-gold" href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent('레고 ' + item.setNumber)}" target="_blank" rel="noopener">NAVER 시세 ↗</a>
@@ -1147,7 +1154,7 @@
             ${item.grade ? `<span class="meta-dot">/</span><span>${escapeHtml(item.grade)}</span>` : ''}
             ${item.setNumber ? `<span class="meta-dot">/</span><span>#${escapeHtml(item.setNumber)}</span>` : ''}
             ${item.status ? `<span class="badge-tag">${escapeHtml(item.status)}</span>` : ''}
-            ${isNew ? `<span class="badge-new">${escapeHtml(getComicBadgeText(item))}</span>` : ''}
+            ${badgeText ? `<span class="badge-new">${escapeHtml(badgeText)}</span>` : ''}
           </div>
           <div class="showcase-title">${escapeHtml(item.title || 'Untitled')}</div>
           ${starsHtml}
@@ -1231,7 +1238,7 @@
       const stage = document.getElementById('cfStage');
       if (!stage) return;
       let startX = 0, lastX = 0, velocity = 0, startPos = 0, moved = 0, clickedIdx = -1;
-      const scale = () => window.innerWidth <= 600 ? 96 : 120;
+      const scale = () => window.innerWidth <= 600 ? 92 : 112;
       const listLen = () => getFilteredItems().length;
 
       const start = (x, target) => {
@@ -1254,7 +1261,6 @@
         else if (rawPos > maxIdx) rawPos = maxIdx + (rawPos - maxIdx) * 0.35;
         cfCurrentPos = rawPos;
         renderCFPositions(cfCurrentPos);
-        updateShowcaseImmediate(Math.round(cfCurrentPos), getFilteredItems());
       };
       const end = () => {
         if (!cfIsDragging) return;
@@ -1264,7 +1270,7 @@
           animateCF(clickedIdx);
           return;
         }
-        const flickBoost = Math.max(-1.2, Math.min(1.2, -velocity / 18));
+        const flickBoost = Math.max(-1.6, Math.min(1.6, -velocity / 14));
         const target = Math.max(0, Math.min(maxIdx, Math.round(cfCurrentPos + flickBoost)));
         animateCF(target);
       };
@@ -1318,14 +1324,14 @@
       if (viewMode === 'grid') {
         el.className = 'cover-grid';
         el.innerHTML = list.map(it => {
-          const isNew = currentCat === 'comics' && hasComicNew(it);
+          const badgeText = currentCat === 'comics' ? getComicBadgeText(it) : '';
           const leftBadge = it.grade || it.setNumber || it.status || it.year || '';
-          const rightBadge = isNew ? 'NEW' : (it.resalePrice || it.price || it.ownedVol || '');
+          const rightBadge = badgeText || (it.resalePrice || it.price || it.ownedVol || '');
           return `
             <div class="cover-tile ${ratio}" onclick="openEditModal('${escapeHtml(it.id)}')">
               <img src="${escapeHtml(it.image || FALLBACK_IMG)}" alt="${escapeHtml(it.title)}" onerror="this.src='${FALLBACK_IMG}'" />
               ${leftBadge ? `<span class="cover-tile-badge">${escapeHtml(leftBadge)}</span>` : ''}
-              ${rightBadge ? `<span class="cover-tile-right ${isNew ? 'is-new' : ''}">${escapeHtml(rightBadge)}</span>` : ''}
+              ${rightBadge ? `<span class="cover-tile-right ${badgeText ? 'is-new' : ''}">${escapeHtml(rightBadge)}</span>` : ''}
               <div class="cover-tile-overlay">
                 <div class="cover-tile-title">${escapeHtml(it.title || 'Untitled')}</div>
                 <div class="cover-tile-sub">${escapeHtml(it.artist || it.author || it.series || it.type || '')}</div>
@@ -1338,7 +1344,7 @@
 
       el.className = 'item-list';
       el.innerHTML = list.map(it => {
-        const isNew = currentCat === 'comics' && hasComicNew(it);
+        const badgeText = currentCat === 'comics' ? getComicBadgeText(it) : '';
         return `
           <div class="list-card" onclick="openEditModal('${escapeHtml(it.id)}')">
             <img class="list-thumb ${ratio}" src="${escapeHtml(it.image || FALLBACK_IMG)}" alt="${escapeHtml(it.title)}" onerror="this.src='${FALLBACK_IMG}'" />
@@ -1346,7 +1352,7 @@
               <div class="meta-eyebrow">
                 <span>${escapeHtml(it.grade || it.setNumber || it.type || currentCat.toUpperCase())}</span>
                 ${it.status ? `<span class="badge-tag">${escapeHtml(it.status)}</span>` : ''}
-                ${isNew ? `<span class="badge-new">${escapeHtml(getComicBadgeText(it))}</span>` : ''}
+                ${badgeText ? `<span class="badge-new">${escapeHtml(badgeText)}</span>` : ''}
               </div>
               <div class="showcase-title" style="font-size:20px;">${escapeHtml(it.title || 'Untitled')}</div>
               <div class="showcase-sub">${escapeHtml([it.artist || it.author || it.series, it.ownedVol, it.price || it.purchasePrice, it.resalePrice ? '시세 ' + it.resalePrice : ''].filter(Boolean).join(' · '))}</div>
