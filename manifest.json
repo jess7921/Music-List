@@ -1,0 +1,9 @@
+{
+  "name": "SLEEVE & ARCHIVE",
+  "short_name": "SLEEVE",
+  "start_url": "/Music-List/album_manager.html",
+  "scope": "/Music-List/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b"
+}
