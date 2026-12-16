@@ -854,29 +854,29 @@
     }
 
     async function fetchOfficialImageUrl(cat, parsed, apiKey) {
+      if (cat === 'lego') {
+        const setNo = String(parsed.setNumber || '').replace(/[^0-9]/g, '').trim();
+        if (!setNo) return '';
+        const candidates = [
+          `https://images.brickset.com/sets/images/${setNo}-1.jpg`,
+          `https://img.bricklink.com/ItemImage/ON/${setNo}-1.png`,
+          `https://img.bricklink.com/ItemImage/SN/${setNo}-1.jpg`
+        ];
+        for (const url of candidates) {
+          if (await testImageLoad(url)) return url;
+        }
+        return '';
+      }
+
       if (!apiKey) return '';
       try {
-        const queryHint = [parsed.setNumber, parsed.grade, parsed.title, parsed.author, parsed.series].filter(Boolean).join(' ');
-        const boxPrompt = cat === 'lego'
-          ? `Find ONE direct, publicly loadable image URL (.jpg, .jpeg, or .png) showing the RETAIL BOX PACKAGING (box art, NOT an assembled model alone) for LEGO set "${queryHint}". Return "" if uncertain. Output JSON only: {"imageUrl":""}`
-          : `Find ONE direct, high-resolution, publicly loadable official product/cover image URL (ending in .jpg, .jpeg, or .png, NOT a webpage URL) for this ${cat} item: "${queryHint}". If you are not sure of a direct working image URL, return "". Output JSON only: {"imageUrl":""}`;
+        const queryHint = [parsed.grade, parsed.title, parsed.author, parsed.series].filter(Boolean).join(' ');
+        const boxPrompt = `Find ONE direct, high-resolution, publicly loadable official product/cover image URL (ending in .jpg, .jpeg, or .png, NOT a webpage URL) for this ${cat} item: "${queryHint}". If you are not sure of a direct working image URL, return "". Output JSON only: {"imageUrl":""}`;
         const res = await callGeminiJson([{ text: boxPrompt }]);
         const url = String(res?.imageUrl || '').trim();
         if (/^https?:\/\//i.test(url) && await testImageLoad(url)) return url;
       } catch (e) {}
 
-      if (cat === 'lego') {
-        const setNo = String(parsed.setNumber || '').replace(/[^0-9]/g, '').trim();
-        if (setNo) {
-          const candidates = [
-            `https://images.brickset.com/sets/images/${setNo}-1.jpg`,
-            `https://img.bricklink.com/ItemImage/ON/${setNo}-1.png`
-          ];
-          for (const url of candidates) {
-            if (await testImageLoad(url)) return url;
-          }
-        }
-      }
       return '';
     }
 
@@ -961,10 +961,10 @@
         }
 
         let finalImage = b64;
-        if (currentCat !== 'art' && apiKey) {
-          setStatus('공식 커버/박스 이미지를 찾는 중...');
+        if (currentCat === 'lego' && parsed.setNumber) {
+          setStatus('레고 품번으로 공식 이미지를 확인하는 중...');
           try {
-            const officialUrl = await fetchOfficialImageUrl(currentCat, parsed, apiKey);
+            const officialUrl = await fetchOfficialImageUrl('lego', parsed, apiKey);
             if (officialUrl) finalImage = officialUrl;
           } catch (imgErr) {}
         }
