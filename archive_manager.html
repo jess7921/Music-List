@@ -9,7 +9,6 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <title>ARCHIVE — Physical Object Collection</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -450,7 +449,7 @@
 
     <!-- 메인 카테고리 스위처 -->
     <div class="cat-bar">
-     <button class="cat-tab" type="button" onclick="location.href='album_manager.html'">SOUND</button>
+      <button class="cat-tab" type="button" onclick="location.href='album_manager.html'">SOUND</button>
       <span class="cat-divider"></span>
       <button class="cat-tab active" data-cat="art" onclick="switchCategory('art')">ART</button>
       <button class="cat-tab" data-cat="comics" onclick="switchCategory('comics')">COMICS</button>
@@ -533,7 +532,7 @@
   </div>
 
   <script>
-    const GEMINI_MODELS = ['gemini-3.5-flash-lite'];
+    const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
     );
@@ -560,7 +559,7 @@
         fields: [
           { key: 'title', label: '작품명 (Title)' },
           { key: 'author', label: '작가 (Author)' },
-          { key: 'ownedVol', label: '소장 권수 (예: 1-10권 또는 10)' },
+          { key: 'ownedVol', label: '소장 권수 (예: 1-15권 또는 15)' },
           { key: 'latestVol', label: '최신 발간 권수 (숫자)' },
           { key: 'status', label: '완결 여부', type: 'select', options: ['연재중', '완결'] },
           { key: 'rating', label: '평점 (1-5)', type: 'select', options: ['5', '4', '3', '2', '1'] },
@@ -624,17 +623,17 @@
     const parseVolNum = (v) => { const m = String(v || '').match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
 
-  function getComicBadgeText(item) {
-  const latest = Number(item.latestVol || 0);
-  const ownedMax = parseVolNum(item.ownedVol);
-  if (!latest || latest <= ownedMax) return '';
-  const startVol = ownedMax + 1;
-  const rangeText = startVol === latest ? `${latest}권` : `${startVol}~${latest}권`;
-  if (item.status === '완결') {
-    return `미소장 ${rangeText}`;
-  }
-  return `NEW ${rangeText}`;
-}
+    function getComicBadgeText(item) {
+      const latest = Number(item.latestVol || 0);
+      const ownedMax = parseVolNum(item.ownedVol);
+      if (!latest || latest <= ownedMax) return '';
+      const startVol = ownedMax + 1;
+      const rangeText = startVol === latest ? `${latest}권` : `${startVol}~${latest}권`;
+      if (item.status === '완결') {
+        return `미소장 ${rangeText}`;
+      }
+      return `NEW ${rangeText}`;
+    }
 
     window.addEventListener('DOMContentLoaded', async () => {
       try {
@@ -779,7 +778,7 @@
       pushToSheet();
     }
 
-    // === Gemini Vision 스캔 (이미지 분석만 수행, 최신권은 카카오 API 담당) ===
+    // === Gemini Vision 스캔 ===
     async function callGeminiJson(parts) {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) throw new Error('설정에서 Gemini API 키를 먼저 입력해 주세요.');
@@ -807,7 +806,7 @@
       throw new Error(lastErr);
     }
 
-    // === 카카오 도서 검색 (Apps Script 경유, Gemini 할당량 사용 안 함) ===
+    // === 카카오 도서 검색 (Apps Script 경유) ===
     async function fetchComicLatestVolFromKakao(title, author = '') {
       const sheetUrl = localStorage.getItem('sheet_sync_url');
       if (!sheetUrl || !String(title || '').trim()) return 0;
@@ -890,7 +889,7 @@
         const b64 = await resizeImage(file);
         const prompts = {
           art: `Analyze this artwork photo. Output JSON: {"title":"","artist":"","year":"","gallery":"","price":"","size":"","notes":""}`,
-          comics: `Analyze this manga/comic book cover or spine. Identify Korean title, author, volume number shown, whether series is completed ("완결" or "연재중"), objective rating (1-5), and a brief Korean note. Output JSON: {"title":"","author":"","ownedVol":"","latestVol":0,"status":"연재중","rating":"4","notes":""}`,
+          comics: `Analyze this manga/comic book cover or spine. Identify Korean title, author, volume number shown on cover/spine, and your best estimate of the latest published volume number known for this series (even if the scanned book is an earlier volume such as vol.15 when vol.17 is known; do not undercount known later volumes, and use 0 if unknown). Also determine whether the series is completed ("완결" or "연재중"), objective rating (1-5), and a brief Korean note. Output JSON: {"title":"","author":"","ownedVol":"","latestVol":0,"status":"연재중","rating":"4","notes":""}`,
           lego: `Analyze this LEGO box/set photo. Prefer retail box packaging art when identifying official images. Extract official LEGO set number (digits only), set name, piece count, typical retail price (KRW), and typical current resale price (KRW). Output JSON: {"setNumber":"","title":"","status":"미개봉","purchasePrice":"","resalePrice":"","pieces":"","notes":""}`,
           gunpla: `Analyze this Gunpla (Gundam model kit) box/kit photo. Extract grade strictly one of ("RG","MG","PG","HG","EG","OTHER"), model name in Korean, series, and typical price (KRW). Output JSON: {"grade":"RG","title":"","series":"","status":"미개봉","price":"","notes":""}`,
           spirits: `Analyze this whisky/wine/spirit bottle photo. Extract bottle name, type ("SINGLE MALT","BLENDED","WINE","TRADITIONAL","OTHER"), age/vintage, ABV%, estimated price (KRW), rating (1-5), and short tasting note in Korean. Output JSON: {"title":"","type":"SINGLE MALT","vintage":"","abv":"","status":"미개봉","price":"","rating":"4","notes":""}`
@@ -909,14 +908,18 @@
           }
         }
 
-        if (currentCat === 'comics' && parsed.title && localStorage.getItem('sheet_sync_url')) {
-          setStatus('카카오 도서 검색으로 최신 발간 권수를 조회하는 중...');
-          try {
-            const kakaoLatestVol = await fetchComicLatestVolFromKakao(parsed.title, parsed.author || '');
-            if (kakaoLatestVol > 0) {
-              parsed.latestVol = kakaoLatestVol;
-            }
-          } catch (err) {}
+        if (currentCat === 'comics') {
+          let aiLatestVol = Number(parsed.latestVol || 0);
+          if (parsed.title && localStorage.getItem('sheet_sync_url')) {
+            setStatus('카카오 도서 검색으로 최신 발간 권수를 조회하는 중...');
+            try {
+              const kakaoLatestVol = await fetchComicLatestVolFromKakao(parsed.title, parsed.author || '');
+              if (kakaoLatestVol > aiLatestVol) {
+                aiLatestVol = kakaoLatestVol;
+              }
+            } catch (err) {}
+          }
+          parsed.latestVol = aiLatestVol;
         }
 
         const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
@@ -977,7 +980,7 @@
       }
     }
 
-    // === 만화책 신간 일괄 체크 (카카오 도서 API 전용, Gemini 할당량 사용 안 함) ===
+    // === 만화책 신간 일괄 체크 (저장된 소장 권수 대비 최신권 증가 시 NEW 반영) ===
     async function checkComicNewReleases(showFeedback) {
       const targets = (archive.comics || []).filter(c => c.title && c.status !== '완결');
       const url = localStorage.getItem('sheet_sync_url');
@@ -989,12 +992,13 @@
         if (showFeedback) alert('체크할 연재중 만화책이 없습니다.');
         return;
       }
-      if (showFeedback) setStatus(`연재중 만화책 ${targets.length}종의 최신 정발 권수를 카카오 도서에서 확인 중...`);
+      if (showFeedback) setStatus(`연재중 만화책 ${targets.length}종의 최신 정발 권수를 확인 중...`);
       try {
         let newCount = 0;
         for (const item of targets) {
+          const prevLatest = Number(item.latestVol || 0);
           const latestVol = await fetchComicLatestVolFromKakao(item.title, item.author || '');
-          if (latestVol > 0) {
+          if (latestVol > prevLatest) {
             item.latestVol = latestVol;
           }
           if (hasComicNew(item)) newCount++;
@@ -1281,6 +1285,7 @@
       const stage = document.getElementById('cfStage');
       if (!stage) return;
       let startX = 0, lastX = 0, velocity = 0, startPos = 0, moved = 0, clickedIdx = -1;
+      let wheelAccum = 0, wheelResetTimer = null;
       const scale = () => window.innerWidth <= 600 ? 92 : 112;
       const listLen = () => getFilteredItems().length;
 
@@ -1323,6 +1328,22 @@
       stage.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.target); });
       window.addEventListener('mousemove', e => cfIsDragging && move(e.clientX));
       window.addEventListener('mouseup', end);
+      stage.addEventListener('wheel', (e) => {
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) < 4) return;
+        e.preventDefault();
+        const maxIdx = Math.max(0, listLen() - 1);
+        wheelAccum += delta;
+        const threshold = 55;
+        if (Math.abs(wheelAccum) >= threshold) {
+          const steps = Math.trunc(wheelAccum / threshold);
+          wheelAccum -= steps * threshold;
+          const nextIdx = Math.max(0, Math.min(maxIdx, Math.round(cfTargetPos + steps)));
+          animateCF(nextIdx);
+        }
+        clearTimeout(wheelResetTimer);
+        wheelResetTimer = setTimeout(() => { wheelAccum = 0; }, 180);
+      }, { passive: false });
     }
 
     function render() {
