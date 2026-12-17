@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v1.5)</title>
+  <title>ARCHIVE — Physical Object Collection (v1.6)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -431,7 +431,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v1.5</span>
+        <span class="version-tag" id="appVersionTag">v1.6</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -543,7 +543,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.5';
+    const APP_VERSION = 'v1.6';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
@@ -631,9 +631,88 @@
 
     let cfIndex = 0, cfCurrentPos = 0, cfTargetPos = 0, cfAnimFrame = null, cfIsDragging = false, cfRenderedIdx = -1;
 
+    // 외부 이미지 우회 로드 메모리 캐시 (시트/localStorage 용량 증가 없음)
+    const imgProxyCache = new Map();
+    const imgProxyPending = new Map();
+    let proxyWarningShown = false;
+
     const escapeHtml = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const isHttpUrl = (u) => /^https?:\/\//i.test(String(u || '').trim());
     const parseVolNum = (v) => { const m = String(v || '').match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
+
+    function getDisplayImgSrc(rawUrl) {
+      const clean = String(rawUrl || '').trim();
+      if (!clean) return FALLBACK_IMG;
+      if (imgProxyCache.has(clean)) return imgProxyCache.get(clean);
+      return clean;
+    }
+
+    async function fetchImageViaProxy(origUrl) {
+      const clean = String(origUrl || '').trim();
+      if (!isHttpUrl(clean)) return '';
+      if (imgProxyCache.has(clean)) return imgProxyCache.get(clean);
+      if (imgProxyPending.has(clean)) return imgProxyPending.get(clean);
+
+      const sheetUrl = localStorage.getItem('sheet_sync_url');
+      if (!sheetUrl) return '';
+
+      const p = (async () => {
+        try {
+          const sep = sheetUrl.includes('?') ? '&' : '?';
+          const res = await fetch(
+            `${sheetUrl}${sep}type=image_data&url=${encodeURIComponent(clean)}&t=${Date.now()}`,
+            { redirect: 'follow', cache: 'no-store' }
+          );
+          const data = await res.json();
+          if (data && data.status === 'ok' && /^data:image\//i.test(String(data.dataUrl || ''))) {
+            imgProxyCache.set(clean, data.dataUrl);
+            return data.dataUrl;
+          }
+          if (data && data.status === 'ok' && data.archive && !proxyWarningShown) {
+            proxyWarningShown = true;
+            setStatus('외부 이미지 우회 로드를 위해 Code.gs를 새 버전으로 배포해 주세요.', 'error');
+          }
+        } catch (e) {}
+        return '';
+      })().finally(() => {
+        imgProxyPending.delete(clean);
+      });
+
+      imgProxyPending.set(clean, p);
+      return p;
+    }
+
+    function handleImgError(imgEl) {
+      if (!imgEl) return;
+      const origUrl = imgEl.dataset.origUrl || '';
+      if (!isHttpUrl(origUrl) || imgEl.dataset.proxyTried === '1') {
+        imgEl.onerror = null;
+        imgEl.src = FALLBACK_IMG;
+        return;
+      }
+      imgEl.dataset.proxyTried = '1';
+      imgEl.src = FALLBACK_IMG;
+
+      fetchImageViaProxy(origUrl).then(dataUrl => {
+        if (!dataUrl) return;
+        document.querySelectorAll('img[data-orig-url]').forEach(el => {
+          if (el.dataset.origUrl === origUrl) {
+            el.src = dataUrl;
+          }
+        });
+      });
+    }
+
+    function updateModalPreview(imgSrc) {
+      const previewImg = document.getElementById('ef-imagePreview');
+      if (!previewImg) return;
+      const clean = String(imgSrc || '').trim();
+      previewImg.dataset.origUrl = isHttpUrl(clean) ? clean : '';
+      previewImg.dataset.proxyTried = '';
+      previewImg.onerror = function() { handleImgError(this); };
+      previewImg.src = getDisplayImgSrc(clean);
+    }
 
     function safeSetStorage(key, value) {
       try {
@@ -732,6 +811,7 @@
       const u = document.getElementById('sheetUrlInput').value.trim();
       if (k) safeSetStorage('gemini_api_key', k); else safeRemoveStorage('gemini_api_key');
       if (u) safeSetStorage('sheet_sync_url', u); else safeRemoveStorage('sheet_sync_url');
+      proxyWarningShown = false;
       toggleSettings();
       if (u) await pullFromSheet(true);
     }
@@ -869,7 +949,7 @@
       });
     }
 
-    function testImageLoad(url, timeoutMs = 6000) {
+    function testImageLoad(url, timeoutMs = 3500) {
       return new Promise((resolve) => {
         const img = new Image();
         img.referrerPolicy = 'no-referrer';
@@ -891,7 +971,7 @@
         );
         const data = await res.json();
         const url = String(data?.imageUrl || '').trim();
-        if (data.status === 'ok' && /^https?:\/\//i.test(url)) {
+        if (data.status === 'ok' && isHttpUrl(url)) {
           return url;
         }
       } catch (e) {}
@@ -923,10 +1003,19 @@
         const boxPrompt = `Find ONE direct, high-resolution, publicly loadable official product/cover image URL (ending in .jpg, .jpeg, or .png, NOT a webpage URL) for this ${cat} item: "${queryHint}". If you are not sure of a direct working image URL, return "". Output JSON only: {"imageUrl":""}`;
         const res = await callGeminiJson([{ text: boxPrompt }]);
         const url = String(res?.imageUrl || '').trim();
-        if (/^https?:\/\//i.test(url) && await testImageLoad(url)) return url;
+        if (isHttpUrl(url) && await testImageLoad(url)) return url;
       } catch (e) {}
 
       return '';
+    }
+
+    async function ensureDisplayableUrl(url) {
+      if (!isHttpUrl(url)) return false;
+      if (imgProxyCache.has(url)) return true;
+      const directOk = await testImageLoad(url, 2500);
+      if (directOk) return true;
+      const proxied = await fetchImageViaProxy(url);
+      return Boolean(proxied);
     }
 
     async function handleQuickScan(e) {
@@ -1014,7 +1103,9 @@
           setStatus('레고 품번으로 공식 커버 이미지를 불러오는 중...');
           try {
             const officialUrl = await fetchOfficialImageUrl('lego', parsed, apiKey);
-            if (officialUrl) finalImage = officialUrl;
+            if (officialUrl && await ensureDisplayableUrl(officialUrl)) {
+              finalImage = officialUrl;
+            }
           } catch (imgErr) {}
         }
 
@@ -1077,8 +1168,26 @@
         document.getElementById('editImageFile').parentNode.after(wrap);
         urlInput = document.getElementById('ef-imageUrl');
       }
+
+      if (!document.getElementById('ef-imagePreview')) {
+        const pWrap = document.createElement('div');
+        pWrap.style.marginTop = '10px';
+        pWrap.style.display = 'flex';
+        pWrap.style.justifyContent = 'center';
+        pWrap.style.alignItems = 'center';
+        pWrap.style.minHeight = '90px';
+        pWrap.style.background = '#09090b';
+        pWrap.style.border = '1px solid var(--hairline)';
+        pWrap.style.borderRadius = '2px';
+        pWrap.style.padding = '8px';
+        pWrap.innerHTML = `<img id="ef-imagePreview" referrerpolicy="no-referrer" alt="preview" style="max-height:150px; max-width:100%; object-fit:contain; border-radius:2px;" onerror="handleImgError(this)" />`;
+        urlInput.parentNode.after(pWrap);
+      }
+
       const curImg = item?.image || '';
-      urlInput.value = /^https?:\/\//i.test(curImg) ? curImg : '';
+      urlInput.value = isHttpUrl(curImg) ? curImg : '';
+      urlInput.oninput = () => updateModalPreview(urlInput.value.trim() || curImg);
+      updateModalPreview(curImg);
 
       let fetchBtn = document.getElementById('btnFetchOfficialImg');
       if (!fetchBtn) {
@@ -1100,14 +1209,22 @@
         fetchBtn.innerText = 'SEARCHING...';
         fetchBtn.disabled = true;
         const found = await fetchOfficialImageUrl(currentCat, cur, localStorage.getItem('gemini_api_key'));
-        fetchBtn.innerText = 'FETCH OFFICIAL IMAGE';
-        fetchBtn.disabled = false;
         if (found) {
+          const loaded = await ensureDisplayableUrl(found);
           urlInput.value = found;
+          updateModalPreview(found);
           const targetObj = id ? archive[currentCat].find(x => x.id === id) : null;
           if (targetObj) { targetObj.image = found; saveAll(); }
-          alert('공식 이미지로 교체했습니다.');
+          fetchBtn.innerText = 'FETCH OFFICIAL IMAGE';
+          fetchBtn.disabled = false;
+          if (loaded) {
+            alert('공식 이미지로 교체했습니다.');
+          } else {
+            alert('이미지 주소는 찾았으나 화면에 불러오지 못했습니다. Code.gs 새 버전 배포 여부를 확인해 주세요.');
+          }
         } else {
+          fetchBtn.innerText = 'FETCH OFFICIAL IMAGE';
+          fetchBtn.disabled = false;
           alert('공식 이미지를 찾지 못해 기존 이미지를 유지합니다.');
         }
       };
@@ -1412,7 +1529,7 @@
             <div id="cfStage" class="cf-stage">
               ${list.map((it, idx) => `
                 <div class="cf-item ${ratio}" data-idx="${idx}">
-                  <img referrerpolicy="no-referrer" src="${escapeHtml(it.image || FALLBACK_IMG)}" alt="${escapeHtml(it.title)}" onerror="this.src='${FALLBACK_IMG}'" />
+                  <img referrerpolicy="no-referrer" data-orig-url="${escapeHtml(isHttpUrl(it.image) ? it.image : '')}" src="${escapeHtml(getDisplayImgSrc(it.image))}" alt="${escapeHtml(it.title)}" onerror="handleImgError(this)" />
                 </div>
               `).join('')}
             </div>
@@ -1438,7 +1555,7 @@
           const rightBadge = badgeText || (it.resalePrice || it.price || it.ownedVol || '');
           return `
             <div class="cover-tile ${ratio}" onclick="openEditModal('${escapeHtml(it.id)}')">
-              <img referrerpolicy="no-referrer" src="${escapeHtml(it.image || FALLBACK_IMG)}" alt="${escapeHtml(it.title)}" onerror="this.src='${FALLBACK_IMG}'" />
+              <img referrerpolicy="no-referrer" data-orig-url="${escapeHtml(isHttpUrl(it.image) ? it.image : '')}" src="${escapeHtml(getDisplayImgSrc(it.image))}" alt="${escapeHtml(it.title)}" onerror="handleImgError(this)" />
               ${leftBadge ? `<span class="cover-tile-badge">${escapeHtml(leftBadge)}</span>` : ''}
               ${rightBadge ? `<span class="cover-tile-right ${badgeText ? 'is-new' : ''}">${escapeHtml(rightBadge)}</span>` : ''}
               <div class="cover-tile-overlay">
@@ -1456,7 +1573,7 @@
         const badgeText = currentCat === 'comics' ? getComicBadgeText(it) : '';
         return `
           <div class="list-card" onclick="openEditModal('${escapeHtml(it.id)}')">
-            <img referrerpolicy="no-referrer" class="list-thumb ${ratio}" src="${escapeHtml(it.image || FALLBACK_IMG)}" alt="${escapeHtml(it.title)}" onerror="this.src='${FALLBACK_IMG}'" />
+            <img referrerpolicy="no-referrer" data-orig-url="${escapeHtml(isHttpUrl(it.image) ? it.image : '')}" class="list-thumb ${ratio}" src="${escapeHtml(getDisplayImgSrc(it.image))}" alt="${escapeHtml(it.title)}" onerror="handleImgError(this)" />
             <div class="list-info">
               <div class="meta-eyebrow">
                 <span>${escapeHtml(it.grade || it.setNumber || it.type || currentCat.toUpperCase())}</span>
