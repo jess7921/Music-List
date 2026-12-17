@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v2.0)</title>
+  <title>ARCHIVE — Physical Object Collection (v2.1)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -457,7 +457,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v2.0</span>
+        <span class="version-tag" id="appVersionTag">v2.1</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -466,6 +466,9 @@
             <polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
+        </button>
+        <button class="icon-action-btn" onclick="forceAppUpdate()" title="Force Reload Latest Version">
+          <span style="font-size:10px; letter-spacing:0.5px;">UPDATE</span>
         </button>
         <button class="icon-action-btn" onclick="toggleSettings()" title="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -573,7 +576,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v2.0';
+    const APP_VERSION = 'v2.1';
     const DEFAULT_RIDI_SHORTCUT = '리디열기';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -675,6 +678,19 @@
     const parseVolNum = (v) => { const m = String(v || '').match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
     const isComicEbook = (item) => item && item.format === '이북';
+
+    async function forceAppUpdate() {
+      setStatus('최신 버전을 불러오는 중입니다...');
+      if ('caches' in window) {
+        try {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        } catch (e) {}
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', String(Date.now()));
+      window.location.replace(url.toString());
+    }
 
     function isIOSDevice() {
       return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
