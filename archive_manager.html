@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v1.3)</title>
+  <title>ARCHIVE — Physical Object Collection (v1.4)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -431,7 +431,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v1.3</span>
+        <span class="version-tag" id="appVersionTag">v1.4</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -543,7 +543,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.3';
+    const APP_VERSION = 'v1.4';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
@@ -635,7 +635,6 @@
     const parseVolNum = (v) => { const m = String(v || '').match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
 
-    // localStorage 용량 초과 방어 헬퍼
     function safeSetStorage(key, value) {
       try {
         localStorage.setItem(key, value);
@@ -807,7 +806,6 @@
       pushToSheet();
     }
 
-    // === Gemini Vision 스캔 ===
     async function callGeminiJson(parts) {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) throw new Error('설정에서 Gemini API 키를 먼저 입력해 주세요.');
@@ -835,7 +833,6 @@
       throw new Error(lastErr);
     }
 
-    // === 카카오 도서 검색 (Apps Script 경유) ===
     async function fetchComicLatestVolFromKakao(title, author = '') {
       const sheetUrl = localStorage.getItem('sheet_sync_url');
       if (!sheetUrl || !String(title || '').trim()) return 0;
@@ -882,10 +879,32 @@
       });
     }
 
+    async function fetchLegoImageFromSheet(setNo) {
+      const sheetUrl = localStorage.getItem('sheet_sync_url');
+      if (!sheetUrl || !setNo) return '';
+      try {
+        const sep = sheetUrl.includes('?') ? '&' : '?';
+        const res = await fetch(
+          `${sheetUrl}${sep}type=lego_image&code=${encodeURIComponent(setNo)}&t=${Date.now()}`,
+          { redirect: 'follow', cache: 'no-store' }
+        );
+        const data = await res.json();
+        const url = String(data?.imageUrl || '').trim();
+        if (data.status === 'ok' && /^https?:\/\//i.test(url) && await testImageLoad(url)) {
+          return url;
+        }
+      } catch (e) {}
+      return '';
+    }
+
     async function fetchOfficialImageUrl(cat, parsed, apiKey) {
       if (cat === 'lego') {
         const setNo = String(parsed.setNumber || '').replace(/[^0-9]/g, '').trim();
         if (!setNo) return '';
+
+        const fromSheet = await fetchLegoImageFromSheet(setNo);
+        if (fromSheet) return fromSheet;
+
         const candidates = [
           `https://images.brickset.com/sets/images/${setNo}-1.jpg`,
           `https://img.bricklink.com/ItemImage/ON/${setNo}-1.png`,
@@ -991,7 +1010,7 @@
 
         let finalImage = b64;
         if (currentCat === 'lego' && parsed.setNumber) {
-          setStatus('레고 품번으로 공식 이미지를 확인하는 중...');
+          setStatus('레고 품번으로 공식 커버 이미지를 불러오는 중...');
           try {
             const officialUrl = await fetchOfficialImageUrl('lego', parsed, apiKey);
             if (officialUrl) finalImage = officialUrl;
@@ -1009,7 +1028,6 @@
       }
     }
 
-    // === 만화책 신간 일괄 체크 (저장된 소장 권수 대비 최신권 증가 시 NEW 반영) ===
     async function checkComicNewReleases(showFeedback) {
       const targets = (archive.comics || []).filter(c => c.title && c.status !== '완결');
       const url = localStorage.getItem('sheet_sync_url');
@@ -1042,7 +1060,6 @@
       }
     }
 
-    // === 수정 모달 ===
     function openEditModal(id) {
       editingId = id;
       const item = id ? archive[currentCat].find(x => x.id === id) : {};
@@ -1162,7 +1179,6 @@
       saveAll();
     }
 
-    // === 필터링 & 렌더링 ===
     function getFilteredItems() {
       return (archive[currentCat] || []).filter(item => {
         if (subFilter !== 'ALL') {
@@ -1244,7 +1260,6 @@
       `;
     }
 
-    // === 60fps 부드러운 커버플로우 엔진 ===
     function updateShowcaseImmediate(idx, list) {
       if (!list || !list.length) return;
       const clamped = Math.max(0, Math.min(list.length - 1, Math.round(idx)));
