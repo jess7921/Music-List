@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection</title>
+  <title>ARCHIVE — Physical Object Collection (v1.2)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -56,7 +56,7 @@
       border-bottom: 1px solid var(--hairline);
       margin-bottom: 12px;
     }
-    .brand-lockup { display: flex; align-items: baseline; gap: 12px; }
+    .brand-lockup { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
     .brand-name {
       margin: 0;
       font-family: var(--font-serif);
@@ -72,6 +72,16 @@
       letter-spacing: 2px;
       color: var(--text-dim);
       text-transform: uppercase;
+    }
+    .version-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      background: var(--gold-dim);
+      border: 1px solid var(--gold-line);
+      padding: 1px 6px;
+      border-radius: 2px;
     }
     .header-actions { display: flex; align-items: center; gap: 6px; }
     .sync-badge {
@@ -421,6 +431,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
+        <span class="version-tag" id="appVersionTag">v1.2</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -532,6 +543,7 @@
   </div>
 
   <script>
+    const APP_VERSION = 'v1.2';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
@@ -636,6 +648,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('appVersionTag').innerText = APP_VERSION;
       try {
         const saved = localStorage.getItem('my_archive_v1');
         if (saved) archive = Object.assign(archive, JSON.parse(saved));
