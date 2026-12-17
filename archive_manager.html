@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v1.6)</title>
+  <title>ARCHIVE — Physical Object Collection (v1.7)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -277,18 +277,29 @@
       border-radius: 3px;
       -webkit-box-reflect: below 8px linear-gradient(transparent 72%, rgba(0, 0, 0, 0.28));
       will-change: transform, opacity;
-      background: #141416;
-    }
-    .cf-item.ratio-portrait { width: 146px; height: 218px; }
-    .cf-item.ratio-landscape { width: 224px; height: 168px; }
-    .cf-item.ratio-art { width: 196px; height: 196px; background: #0c0c0e; padding: 6px; border: 1px solid var(--hairline-strong); }
-    .cf-item img {
-      width: 100%; height: 100%; object-fit: cover; border-radius: 2px; display: block;
-      pointer-events: none; border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #0c0c0e;
+      padding: 6px;
+      border: 1px solid var(--hairline-strong);
       box-shadow: 0 22px 48px rgba(0, 0, 0, 0.88);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .cf-item.ratio-art img { object-fit: contain; box-shadow: none; border: none; }
-    .cf-item.is-center img { border-color: rgba(200, 169, 126, 0.6); }
+    .cf-item.ratio-portrait { width: 152px; height: 218px; }
+    .cf-item.ratio-landscape { width: 224px; height: 168px; }
+    .cf-item.ratio-art { width: 196px; height: 196px; }
+    .cf-item img {
+      width: 100%; height: 100%;
+      max-width: 100%; max-height: 100%;
+      object-fit: contain;
+      border-radius: 2px;
+      display: block;
+      pointer-events: none;
+      border: none;
+      box-shadow: none;
+    }
+    .cf-item.is-center { border-color: rgba(200, 169, 126, 0.65); }
 
     .cf-controls {
       display: flex; align-items: center; justify-content: center; gap: 14px;
@@ -348,15 +359,19 @@
     .cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px; }
     .cover-tile {
       position: relative; aspect-ratio: 1 / 1; border-radius: 2px; overflow: hidden;
-      background: var(--surface); border: 1px solid var(--hairline); cursor: pointer;
+      background: #0c0c0e; padding: 8px;
+      border: 1px solid var(--hairline); cursor: pointer;
       transition: transform 0.25s ease, border-color 0.25s;
+      display: flex; align-items: center; justify-content: center;
     }
     .cover-tile.ratio-portrait { aspect-ratio: 2 / 3; }
     .cover-tile.ratio-landscape { aspect-ratio: 4 / 3; }
-    .cover-tile.ratio-art { padding: 8px; background: #0c0c0e; }
     .cover-tile:hover { transform: translateY(-4px); border-color: var(--gold-line); }
-    .cover-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .cover-tile.ratio-art img { object-fit: contain; }
+    .cover-tile img {
+      width: 100%; height: 100%;
+      max-width: 100%; max-height: 100%;
+      object-fit: contain; display: block;
+    }
     .cover-tile-badge {
       position: absolute; top: 8px; left: 8px; background: rgba(9,9,11,0.86);
       color: var(--gold); font-family: var(--font-mono); font-size: 9.5px;
@@ -382,12 +397,11 @@
       padding: 16px 4px; border-bottom: 1px solid var(--hairline); cursor: pointer;
     }
     .list-thumb {
-      width: 88px; height: 88px; object-fit: cover; border-radius: 2px;
-      border: 1px solid var(--hairline-strong); background: #141416; flex-shrink: 0;
+      width: 88px; height: 88px; object-fit: contain; border-radius: 2px;
+      border: 1px solid var(--hairline-strong); background: #0c0c0e; padding: 4px; flex-shrink: 0;
     }
     .list-thumb.ratio-portrait { width: 68px; height: 102px; }
     .list-thumb.ratio-landscape { width: 112px; height: 84px; }
-    .list-thumb.ratio-art { object-fit: contain; padding: 4px; background: #0c0c0e; }
     .list-info { flex: 1; min-width: 0; }
 
     /* 모달 */
@@ -431,7 +445,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v1.6</span>
+        <span class="version-tag" id="appVersionTag">v1.7</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -543,7 +557,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.6';
+    const APP_VERSION = 'v1.7';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
