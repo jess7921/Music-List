@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v1.7)</title>
+  <title>ARCHIVE — Physical Object Collection (v1.8)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -445,7 +445,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v1.7</span>
+        <span class="version-tag" id="appVersionTag">v1.8</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -557,7 +557,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.7';
+    const APP_VERSION = 'v1.8';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
@@ -992,6 +992,24 @@
       return '';
     }
 
+    async function fetchComicImageFromSheet(title, author = '') {
+      const sheetUrl = localStorage.getItem('sheet_sync_url');
+      if (!sheetUrl || !String(title || '').trim()) return '';
+      try {
+        const sep = sheetUrl.includes('?') ? '&' : '?';
+        const res = await fetch(
+          `${sheetUrl}${sep}type=comic_image&title=${encodeURIComponent(String(title).trim())}&author=${encodeURIComponent(String(author || '').trim())}&t=${Date.now()}`,
+          { redirect: 'follow', cache: 'no-store' }
+        );
+        const data = await res.json();
+        const url = String(data?.imageUrl || '').trim();
+        if (data.status === 'ok' && isHttpUrl(url)) {
+          return url;
+        }
+      } catch (e) {}
+      return '';
+    }
+
     async function fetchOfficialImageUrl(cat, parsed, apiKey) {
       if (cat === 'lego') {
         const setNo = String(parsed.setNumber || '').replace(/[^0-9]/g, '').trim();
@@ -1008,6 +1026,14 @@
         for (const url of candidates) {
           if (await testImageLoad(url)) return url;
         }
+        return '';
+      }
+
+      if (cat === 'comics') {
+        const title = String(parsed.title || '').trim();
+        if (!title) return '';
+        const fromSheet = await fetchComicImageFromSheet(title, parsed.author || '');
+        if (fromSheet) return fromSheet;
         return '';
       }
 
@@ -1117,6 +1143,14 @@
           setStatus('레고 품번으로 공식 커버 이미지를 불러오는 중...');
           try {
             const officialUrl = await fetchOfficialImageUrl('lego', parsed, apiKey);
+            if (officialUrl && await ensureDisplayableUrl(officialUrl)) {
+              finalImage = officialUrl;
+            }
+          } catch (imgErr) {}
+        } else if (currentCat === 'comics' && parsed.title) {
+          setStatus('만화책 제목으로 공식 표지 이미지를 불러오는 중...');
+          try {
+            const officialUrl = await fetchOfficialImageUrl('comics', parsed, apiKey);
             if (officialUrl && await ensureDisplayableUrl(officialUrl)) {
               finalImage = officialUrl;
             }
