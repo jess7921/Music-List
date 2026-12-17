@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v1.2)</title>
+  <title>ARCHIVE — Physical Object Collection (v1.3)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -431,7 +431,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v1.2</span>
+        <span class="version-tag" id="appVersionTag">v1.3</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -543,7 +543,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.2';
+    const APP_VERSION = 'v1.3';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
@@ -635,6 +635,22 @@
     const parseVolNum = (v) => { const m = String(v || '').match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
 
+    // localStorage 용량 초과 방어 헬퍼
+    function safeSetStorage(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function safeRemoveStorage(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
     function getComicBadgeText(item) {
       const latest = Number(item.latestVol || 0);
       const ownedMax = parseVolNum(item.ownedVol);
@@ -669,7 +685,7 @@
     function switchCategory(cat, doRender = true) {
       if (!CAT_CONFIG[cat]) cat = 'art';
       currentCat = cat;
-      localStorage.setItem('archive_cat', cat);
+      safeSetStorage('archive_cat', cat);
       subFilter = 'ALL';
       cfIndex = 0; cfCurrentPos = 0; cfTargetPos = 0;
 
@@ -700,7 +716,7 @@
 
     function setViewMode(mode, doRender = true) {
       viewMode = mode;
-      localStorage.setItem('archive_view', mode);
+      safeSetStorage('archive_view', mode);
       document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === mode));
       if (doRender) render();
     }
@@ -715,8 +731,8 @@
     async function saveSettings() {
       const k = document.getElementById('apiKeyInput').value.trim();
       const u = document.getElementById('sheetUrlInput').value.trim();
-      if (k) localStorage.setItem('gemini_api_key', k); else localStorage.removeItem('gemini_api_key');
-      if (u) localStorage.setItem('sheet_sync_url', u); else localStorage.removeItem('sheet_sync_url');
+      if (k) safeSetStorage('gemini_api_key', k); else safeRemoveStorage('gemini_api_key');
+      if (u) safeSetStorage('sheet_sync_url', u); else safeRemoveStorage('sheet_sync_url');
       toggleSettings();
       if (u) await pullFromSheet(true);
     }
@@ -756,7 +772,7 @@
             return;
           }
           archive = Object.assign({ art: [], comics: [], lego: [], gunpla: [], spirits: [] }, data.archive);
-          localStorage.setItem('my_archive_v1', JSON.stringify(archive));
+          safeSetStorage('my_archive_v1', JSON.stringify(archive));
           setSyncBadge('synced', 'SYNCED');
           render();
           if (showAlert) alert('구글 시트 동기화 완료');
@@ -786,7 +802,7 @@
     }
 
     function saveAll() {
-      localStorage.setItem('my_archive_v1', JSON.stringify(archive));
+      safeSetStorage('my_archive_v1', JSON.stringify(archive));
       render();
       pushToSheet();
     }
@@ -835,7 +851,7 @@
       return 0;
     }
 
-    function resizeImage(file, maxDim = 760) {
+    function resizeImage(file, maxDim = 480, quality = 0.65) {
       return new Promise((resolve, reject) => {
         const r = new FileReader();
         r.onload = (ev) => {
@@ -848,7 +864,7 @@
             }
             const c = document.createElement('canvas'); c.width = w; c.height = h;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
-            resolve(c.toDataURL('image/jpeg', 0.85));
+            resolve(c.toDataURL('image/jpeg', quality));
           };
           img.onerror = reject; img.src = ev.target.result;
         };
