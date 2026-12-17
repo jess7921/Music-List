@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v1.8)</title>
+  <title>ARCHIVE — Physical Object Collection (v1.9)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -227,6 +227,8 @@
     .btn-primary:hover { background: #fff; }
     .btn-gold { background: var(--gold-dim); border-color: var(--gold-line); color: var(--gold); }
     .btn-gold:hover { background: rgba(200, 169, 126, 0.24); border-color: var(--gold); }
+    .btn-ridi { background: rgba(31, 140, 230, 0.16); border-color: rgba(31, 140, 230, 0.5); color: #7cc4ff; }
+    .btn-ridi:hover { background: rgba(31, 140, 230, 0.28); border-color: #1f8ce6; color: #fff; }
     .btn-danger { color: var(--danger); border-color: rgba(201, 107, 107, 0.32); }
     .btn-sm { padding: 5px 10px; font-size: 10.5px; font-family: var(--font-mono); letter-spacing: 0.5px; }
 
@@ -333,6 +335,11 @@
       border: 1px solid var(--gold-line); color: var(--gold); background: var(--gold-dim);
       font-family: var(--font-mono); font-size: 10px; padding: 1px 7px; letter-spacing: 0.8px; border-radius: 2px;
     }
+    .badge-ebook {
+      border: 1px solid rgba(96, 165, 250, 0.45); color: #93c5fd; background: rgba(59, 130, 246, 0.16);
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      padding: 1px 7px; letter-spacing: 0.8px; border-radius: 2px;
+    }
     .showcase-title {
       font-family: var(--font-serif); font-size: 27px; font-weight: 600;
       color: var(--text); line-height: 1.2; margin: 4px 0; word-break: keep-all;
@@ -377,6 +384,10 @@
       color: var(--gold); font-family: var(--font-mono); font-size: 9.5px;
       letter-spacing: 1px; padding: 2px 6px; border: 1px solid var(--hairline);
     }
+    .cover-tile-badge.is-ebook {
+      background: rgba(15, 35, 62, 0.92); color: #93c5fd;
+      border-color: rgba(96, 165, 250, 0.5); font-weight: 600;
+    }
     .cover-tile-right {
       position: absolute; top: 8px; right: 8px; background: rgba(9,9,11,0.86);
       color: var(--text); font-family: var(--font-mono); font-size: 9.5px;
@@ -403,6 +414,7 @@
     .list-thumb.ratio-portrait { width: 68px; height: 102px; }
     .list-thumb.ratio-landscape { width: 112px; height: 84px; }
     .list-info { flex: 1; min-width: 0; }
+    .list-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 
     /* 모달 */
     .modal-backdrop {
@@ -445,7 +457,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v1.8</span>
+        <span class="version-tag" id="appVersionTag">v1.9</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -557,7 +569,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.8';
+    const APP_VERSION = 'v1.9';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
@@ -581,14 +593,16 @@
       comics: {
         sub: 'MANGA & GRAPHIC NOVELS',
         ratio: 'ratio-portrait',
-        filters: ['ALL', '연재중', '완결', 'NEW'],
+        filters: ['ALL', '종이책', '이북', '연재중', '완결', 'NEW'],
         fields: [
           { key: 'title', label: '작품명 (Title)' },
           { key: 'author', label: '작가 (Author)' },
+          { key: 'format', label: '매체 구분 (종이책 / 이북)', type: 'select', options: ['종이책', '이북'] },
           { key: 'ownedVol', label: '소장 권수 (예: 1-15권 또는 15)' },
           { key: 'latestVol', label: '최신 발간 권수 (숫자)' },
           { key: 'status', label: '완결 여부', type: 'select', options: ['연재중', '완결'] },
           { key: 'rating', label: '평점 (1-5)', type: 'select', options: ['5', '4', '3', '2', '1'] },
+          { key: 'ridiUrl', label: '리디 링크 (선택 · 리디 앱 공유 링크 붙여넣기)' },
           { key: 'notes', label: '메모 / 책장 위치', type: 'textarea' }
         ]
       },
@@ -654,6 +668,15 @@
     const isHttpUrl = (u) => /^https?:\/\//i.test(String(u || '').trim());
     const parseVolNum = (v) => { const m = String(v || '').match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
+    const isComicEbook = (item) => item && item.format === '이북';
+
+    function getComicRidiUrl(item) {
+      const custom = String(item?.ridiUrl || '').trim();
+      if (/^(https?:\/\/|ridi:\/\/|ridibooks:\/\/)/i.test(custom)) return custom;
+      const title = String(item?.title || '').trim();
+      if (!title) return 'https://ridibooks.com/library';
+      return `https://ridibooks.com/search?q=${encodeURIComponent(title)}`;
+    }
 
     function getDisplayImgSrc(rawUrl) {
       const clean = String(rawUrl || '').trim();
@@ -1067,7 +1090,7 @@
         const b64 = await resizeImage(file);
         const prompts = {
           art: `Analyze this artwork photo. Output JSON: {"title":"","artist":"","year":"","gallery":"","price":"","size":"","notes":""}`,
-          comics: `Analyze this manga/comic book cover or spine. Identify Korean title, author, volume number shown on cover/spine, and your best estimate of the latest published volume number known for this series (even if the scanned book is an earlier volume such as vol.15 when vol.17 is known; do not undercount known later volumes, and use 0 if unknown). Also determine whether the series is completed ("완결" or "연재중"), objective rating (1-5), and a brief Korean note. Output JSON: {"title":"","author":"","ownedVol":"","latestVol":0,"status":"연재중","rating":"4","notes":""}`,
+          comics: `Analyze this manga/comic book cover or spine or e-book screenshot. Identify Korean title, author, volume number shown on cover/spine/screen, and your best estimate of the latest published volume number known for this series (even if the scanned book is an earlier volume such as vol.15 when vol.17 is known; do not undercount known later volumes, and use 0 if unknown). Determine format ("이북" if this is a phone/tablet/RIDI e-book screenshot, otherwise "종이책"), whether the series is completed ("완결" or "연재중"), objective rating (1-5), and a brief Korean note. Output JSON: {"title":"","author":"","format":"종이책","ownedVol":"","latestVol":0,"status":"연재중","rating":"4","notes":""}`,
           lego: `Analyze this LEGO box/set photo. Prefer retail box packaging art when identifying official images. Extract official LEGO set number (digits only), set name, piece count, typical retail price (KRW), and typical current resale price (KRW). Output JSON: {"setNumber":"","title":"","status":"미개봉","purchasePrice":"","resalePrice":"","pieces":"","notes":""}`,
           gunpla: `Analyze this Gunpla (Gundam model kit) box/kit photo. Extract grade strictly one of ("RG","MG","PG","HG","EG","OTHER"), model name in Korean, series, and typical price (KRW). Output JSON: {"grade":"RG","title":"","series":"","status":"미개봉","price":"","notes":""}`,
           spirits: `Analyze this whisky/wine/spirit bottle photo. Extract bottle name, type ("SINGLE MALT","BLENDED","WINE","TRADITIONAL","OTHER"), age/vintage, ABV%, estimated price (KRW), rating (1-5), and short tasting note in Korean. Output JSON: {"title":"","type":"SINGLE MALT","vintage":"","abv":"","status":"미개봉","price":"","rating":"4","notes":""}`
@@ -1087,6 +1110,7 @@
         }
 
         if (currentCat === 'comics') {
+          if (!parsed.format) parsed.format = '종이책';
           let aiLatestVol = Number(parsed.latestVol || 0);
           if (parsed.title && localStorage.getItem('sheet_sync_url')) {
             setStatus('카카오 도서 검색으로 최신 발간 권수를 조회하는 중...');
@@ -1125,6 +1149,7 @@
             dup.setNumber ? `#${dup.setNumber}` : '',
             dup.grade || '',
             dup.title || '',
+            dup.format ? `[${dup.format}]` : '',
             dup.ownedVol ? `(소장: ${dup.ownedVol})` : '',
             dup.status ? `[${dup.status}]` : ''
           ].filter(Boolean).join(' ');
@@ -1296,9 +1321,22 @@
       googleImgLink.href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(qText)}`;
       googleImgLink.innerText = currentCat === 'lego' ? 'GOOGLE 박스 검색 ↗' : 'GOOGLE 이미지 검색 ↗';
 
+      let ridiModalLink = document.getElementById('btnModalRidiOpen');
+      if (!ridiModalLink) {
+        ridiModalLink = document.createElement('a');
+        ridiModalLink.id = 'btnModalRidiOpen';
+        ridiModalLink.target = '_blank';
+        ridiModalLink.rel = 'noopener';
+        ridiModalLink.className = 'btn btn-sm btn-ridi';
+        ridiModalLink.style.marginBottom = '12px';
+        ridiModalLink.style.marginLeft = '6px';
+        googleImgLink.after(ridiModalLink);
+      }
+
       const fields = CAT_CONFIG[currentCat].fields;
       document.getElementById('editFormFields').innerHTML = fields.map(f => {
-        const val = item?.[f.key] ?? '';
+        let val = item?.[f.key] ?? '';
+        if (f.key === 'format' && !val) val = '종이책';
         if (f.type === 'select') {
           return `<div class="form-group"><label>${f.label}</label><select id="ef-${f.key}" class="select">${
             f.options.map(o => `<option value="${o}" ${String(val) === o ? 'selected' : ''}>${o}</option>`).join('')
@@ -1309,6 +1347,27 @@
         }
         return `<div class="form-group"><label>${f.label}</label><input id="ef-${f.key}" type="text" class="input" value="${escapeHtml(val)}" /></div>`;
       }).join('');
+
+      const syncModalRidiBtn = () => {
+        if (currentCat !== 'comics') {
+          ridiModalLink.classList.add('hidden');
+          return;
+        }
+        const curFormat = document.getElementById('ef-format')?.value || '종이책';
+        const curRidi = document.getElementById('ef-ridiUrl')?.value.trim() || '';
+        const curTitle = document.getElementById('ef-title')?.value.trim() || '';
+        const shouldShow = curFormat === '이북' || Boolean(curRidi);
+        ridiModalLink.classList.toggle('hidden', !shouldShow);
+        if (shouldShow) {
+          ridiModalLink.href = getComicRidiUrl({ title: curTitle, ridiUrl: curRidi });
+          ridiModalLink.innerText = curRidi ? 'RIDI 바로 열기 ↗' : 'RIDI에서 검색 ↗';
+        }
+      };
+
+      syncModalRidiBtn();
+      document.getElementById('ef-format')?.addEventListener('change', syncModalRidiBtn);
+      document.getElementById('ef-ridiUrl')?.addEventListener('input', syncModalRidiBtn);
+      document.getElementById('ef-title')?.addEventListener('input', syncModalRidiBtn);
 
       document.getElementById('editModal').classList.add('open');
     }
@@ -1348,9 +1407,19 @@
     function getFilteredItems() {
       return (archive[currentCat] || []).filter(item => {
         if (subFilter !== 'ALL') {
-          if (currentCat === 'comics' && subFilter === 'NEW') {
-            if (!hasComicNew(item)) return false;
-          } else if (item.status !== subFilter) return false;
+          if (currentCat === 'comics') {
+            if (subFilter === 'NEW') {
+              if (!hasComicNew(item)) return false;
+            } else if (subFilter === '이북') {
+              if (!isComicEbook(item)) return false;
+            } else if (subFilter === '종이책') {
+              if (isComicEbook(item)) return false;
+            } else if (item.status !== subFilter) {
+              return false;
+            }
+          } else if (item.status !== subFilter) {
+            return false;
+          }
         }
         if (!searchQuery) return true;
         return Object.values(item).join(' ').toLowerCase().includes(searchQuery);
@@ -1367,6 +1436,7 @@
       if (currentCat === 'comics') {
         return [
           ['AUTHOR', item.author],
+          ['FORMAT', isComicEbook(item) ? '이북 (E-BOOK)' : '종이책'],
           ['OWNED', item.ownedVol ? `${item.ownedVol}` : '—', true],
           ['LATEST VOL.', item.latestVol ? `${item.latestVol}권` : '—'],
           ['STATUS', item.status || '연재중']
@@ -1399,11 +1469,20 @@
       const rating = Number(item.rating || 0);
       const starsHtml = rating ? `<div class="showcase-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</div>` : '';
       const badgeText = currentCat === 'comics' ? getComicBadgeText(item) : '';
+      const ebookTag = currentCat === 'comics' && isComicEbook(item) ? '<span class="badge-ebook">이북 · E-BOOK</span>' : '';
 
-      const extraLinks = currentCat === 'lego' && item.setNumber ? `
-        <a class="btn btn-sm btn-gold" href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent('레고 ' + item.setNumber)}" target="_blank" rel="noopener">NAVER 시세 ↗</a>
-        <a class="btn btn-sm" href="https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(item.setNumber)}" target="_blank" rel="noopener">BRICKLINK ↗</a>
-      ` : '';
+      let extraLinks = '';
+      if (currentCat === 'lego' && item.setNumber) {
+        extraLinks = `
+          <a class="btn btn-sm btn-gold" href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent('레고 ' + item.setNumber)}" target="_blank" rel="noopener">NAVER 시세 ↗</a>
+          <a class="btn btn-sm" href="https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(item.setNumber)}" target="_blank" rel="noopener">BRICKLINK ↗</a>
+        `;
+      } else if (currentCat === 'comics' && (isComicEbook(item) || String(item.ridiUrl || '').trim())) {
+        const hasDirect = Boolean(String(item.ridiUrl || '').trim());
+        extraLinks = `
+          <a class="btn btn-sm btn-ridi" href="${escapeHtml(getComicRidiUrl(item))}" target="_blank" rel="noopener">${hasDirect ? 'RIDI 바로 열기 ↗' : 'RIDI에서 검색 ↗'}</a>
+        `;
+      }
 
       return `
         <div class="showcase-info-pane">
@@ -1411,6 +1490,7 @@
             <span>${currentCat.toUpperCase()}</span>
             ${item.grade ? `<span class="meta-dot">/</span><span>${escapeHtml(item.grade)}</span>` : ''}
             ${item.setNumber ? `<span class="meta-dot">/</span><span>#${escapeHtml(item.setNumber)}</span>` : ''}
+            ${ebookTag}
             ${item.status ? `<span class="badge-tag">${escapeHtml(item.status)}</span>` : ''}
             ${badgeText ? `<span class="badge-new">${escapeHtml(badgeText)}</span>` : ''}
           </div>
@@ -1599,12 +1679,13 @@
         el.className = 'cover-grid';
         el.innerHTML = list.map(it => {
           const badgeText = currentCat === 'comics' ? getComicBadgeText(it) : '';
-          const leftBadge = it.grade || it.setNumber || it.status || it.year || '';
+          const ebookFlag = currentCat === 'comics' && isComicEbook(it);
+          const leftBadge = ebookFlag ? '이북' : (it.grade || it.setNumber || it.status || it.year || '');
           const rightBadge = badgeText || (it.resalePrice || it.price || it.ownedVol || '');
           return `
             <div class="cover-tile ${ratio}" onclick="openEditModal('${escapeHtml(it.id)}')">
               <img referrerpolicy="no-referrer" data-orig-url="${escapeHtml(isHttpUrl(it.image) ? it.image : '')}" src="${escapeHtml(getDisplayImgSrc(it.image))}" alt="${escapeHtml(it.title)}" onerror="handleImgError(this)" />
-              ${leftBadge ? `<span class="cover-tile-badge">${escapeHtml(leftBadge)}</span>` : ''}
+              ${leftBadge ? `<span class="cover-tile-badge ${ebookFlag ? 'is-ebook' : ''}">${escapeHtml(leftBadge)}</span>` : ''}
               ${rightBadge ? `<span class="cover-tile-right ${badgeText ? 'is-new' : ''}">${escapeHtml(rightBadge)}</span>` : ''}
               <div class="cover-tile-overlay">
                 <div class="cover-tile-title">${escapeHtml(it.title || 'Untitled')}</div>
@@ -1619,17 +1700,24 @@
       el.className = 'item-list';
       el.innerHTML = list.map(it => {
         const badgeText = currentCat === 'comics' ? getComicBadgeText(it) : '';
+        const ebookFlag = currentCat === 'comics' && isComicEbook(it);
+        const showRidi = currentCat === 'comics' && (ebookFlag || String(it.ridiUrl || '').trim());
+        const ridiBtnHtml = showRidi
+          ? `<div class="list-actions"><a class="btn btn-sm btn-ridi" href="${escapeHtml(getComicRidiUrl(it))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${String(it.ridiUrl || '').trim() ? 'RIDI 바로 열기 ↗' : 'RIDI에서 검색 ↗'}</a></div>`
+          : '';
         return `
           <div class="list-card" onclick="openEditModal('${escapeHtml(it.id)}')">
             <img referrerpolicy="no-referrer" data-orig-url="${escapeHtml(isHttpUrl(it.image) ? it.image : '')}" class="list-thumb ${ratio}" src="${escapeHtml(getDisplayImgSrc(it.image))}" alt="${escapeHtml(it.title)}" onerror="handleImgError(this)" />
             <div class="list-info">
               <div class="meta-eyebrow">
                 <span>${escapeHtml(it.grade || it.setNumber || it.type || currentCat.toUpperCase())}</span>
+                ${ebookFlag ? `<span class="badge-ebook">이북</span>` : ''}
                 ${it.status ? `<span class="badge-tag">${escapeHtml(it.status)}</span>` : ''}
                 ${badgeText ? `<span class="badge-new">${escapeHtml(badgeText)}</span>` : ''}
               </div>
               <div class="showcase-title" style="font-size:20px;">${escapeHtml(it.title || 'Untitled')}</div>
               <div class="showcase-sub">${escapeHtml([it.artist || it.author || it.series, it.ownedVol, it.price || it.purchasePrice, it.resalePrice ? '시세 ' + it.resalePrice : ''].filter(Boolean).join(' · '))}</div>
+              ${ridiBtnHtml}
             </div>
           </div>
         `;
