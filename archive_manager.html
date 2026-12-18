@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v2.3)</title>
+  <title>ARCHIVE — Physical Object Collection (v2.4)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -35,7 +35,9 @@
 
     * { box-sizing: border-box; }
     html, body {
-      overflow-x: hidden;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: clip;
       touch-action: manipulation;
       -webkit-text-size-adjust: 100%;
     }
@@ -49,7 +51,7 @@
       -webkit-font-smoothing: antialiased;
     }
     body.modal-open { overflow: hidden; }
-    .container { max-width: 1140px; margin: 0 auto; }
+    .container { max-width: 1140px; width: 100%; margin: 0 auto; overflow-x: clip; }
     .hidden { display: none !important; }
 
     /* 헤더 */
@@ -261,6 +263,25 @@
     }
     .status-msg.error { border-left-color: var(--danger); background: rgba(201, 107, 107, 0.1); color: var(--danger); }
 
+    /* 추가 방식 선택 모달 */
+    .add-option-stack { display: flex; flex-direction: column; gap: 12px; }
+    .add-search-box {
+      background: #09090b;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 3px;
+      padding: 14px;
+    }
+    .add-search-row { display: flex; gap: 8px; margin-top: 8px; }
+    .add-search-row .input { flex: 1; }
+    .add-divider {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      color: var(--text-faint);
+      margin: 2px 0;
+    }
+
     /* 1. 커버플로우 */
     .cf-wrapper {
       position: relative;
@@ -445,6 +466,10 @@
     .modal-header h3 { margin: 0; font-family: var(--font-serif); font-size: 20px; font-weight: 600; }
     .modal-close { background: none; border: none; color: var(--text-dim); font-size: 18px; cursor: pointer; }
 
+    /* 모든 모바일/터치 기기에서 iOS 입력 자동 확대 방지 */
+    @media (pointer: coarse), (max-width: 820px) {
+      .input, .select, .textarea, .search-input { font-size: 16px !important; }
+    }
     @media (max-width: 820px) {
       .showcase-split { grid-template-columns: 1fr; gap: 22px; }
       .showcase-info-pane { padding-right: 0; border-right: none; padding-bottom: 18px; border-bottom: 1px solid var(--hairline); }
@@ -454,9 +479,8 @@
       .brand-name { font-size: 22px; letter-spacing: 3.5px; }
       .brand-sub, .hide-mobile { display: none; }
       .nav-right-row { width: 100%; margin-left: 0; justify-content: space-between; }
-      .search-input { width: 150px; font-size: 16px; }
-      .search-input:focus { width: 170px; }
-      .input, .select, .textarea { font-size: 16px; }
+      .search-input { width: 160px; }
+      .search-input:focus { width: 180px; }
       .modal-backdrop { padding: 10px; align-items: flex-start; }
       .modal-box { padding: 18px 16px; max-height: calc(100dvh - 20px); margin: auto 0; }
       .cover-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -470,7 +494,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v2.3</span>
+        <span class="version-tag" id="appVersionTag">v2.4</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -486,13 +510,13 @@
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
-        <label class="camera-trigger-btn" for="quickScanInput" title="Photo Scan">
+        <button type="button" class="camera-trigger-btn" onclick="openAddChoiceModal()" title="Scan or Search Add">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
             <circle cx="12" cy="13" r="4"></circle>
           </svg>
           <span class="hide-mobile">SCAN</span>
-        </label>
+        </button>
         <input id="quickScanInput" type="file" accept="image/*" style="display:none;" onchange="handleQuickScan(event)" />
       </div>
     </div>
@@ -559,6 +583,28 @@
     <div id="mainContent"></div>
   </div>
 
+  <!-- 스캔 / 제목 검색 추가 선택 모달 -->
+  <div id="addChoiceModal" class="modal-backdrop" onclick="if(event.target===this) closeAddChoiceModal()">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="addChoiceTitle">Add Item</h3>
+        <button class="modal-close" onclick="closeAddChoiceModal()">✕</button>
+      </div>
+      <div class="add-option-stack">
+        <div class="add-search-box">
+          <label style="display:block; font-family:var(--font-mono); font-size:10.5px; letter-spacing:1px; color:var(--gold); text-transform:uppercase;">SEARCH BY TITLE (AI + 공식 이미지)</label>
+          <div class="add-search-row">
+            <input id="titleSearchAddInput" type="text" class="input" placeholder="제목 또는 품번 입력..." onkeydown="if(event.key==='Enter') handleTitleSearchAdd()" />
+            <button id="btnTitleSearchAdd" type="button" class="btn btn-primary" onclick="handleTitleSearchAdd()">검색 추가</button>
+          </div>
+        </div>
+        <div class="add-divider">OR</div>
+        <button type="button" class="btn btn-gold" style="padding:11px 14px;" onclick="triggerPhotoScanFromModal()">📷 사진으로 스캔 (카메라 / 앨범)</button>
+        <button type="button" class="btn" style="padding:10px 14px;" onclick="closeAddChoiceModal(); openEditModal(null);">✏️ 빈 양식으로 직접 입력</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 등록 / 수정 모달 -->
   <div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeEditModal()">
     <div class="modal-box">
@@ -582,16 +628,21 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v2.3';
+    const APP_VERSION = 'v2.4';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
     );
 
+    // iOS 핀치 줌으로 화면이 살짝씩 커지는 현상 차단
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+
     const CAT_CONFIG = {
       art: {
         sub: 'FINE ART & OBJECTS',
         ratio: 'ratio-art',
+        searchPlaceholder: '작품명 또는 작가명 입력...',
         filters: ['ALL'],
         fields: [
           { key: 'title', label: '작품명 (Title)' },
@@ -606,6 +657,7 @@
       comics: {
         sub: 'MANGA & GRAPHIC NOVELS',
         ratio: 'ratio-portrait',
+        searchPlaceholder: '만화책 제목 입력 (예: 슬램덩크, 괴수 8호)...',
         filters: ['ALL', '종이책', '이북', '연재중', '완결', 'NEW'],
         fields: [
           { key: 'title', label: '작품명 (Title)' },
@@ -622,6 +674,7 @@
       lego: {
         sub: 'LEGO BRICK ARCHIVE',
         ratio: 'ratio-landscape',
+        searchPlaceholder: '레고 품번 또는 제품명 (예: 10316)...',
         filters: ['ALL', '미개봉', '조립', '분해'],
         fields: [
           { key: 'setNumber', label: '레고 제품번호 (Set No.)' },
@@ -636,6 +689,7 @@
       gunpla: {
         sub: 'GUNPLA MODEL ARCHIVE',
         ratio: 'ratio-landscape',
+        searchPlaceholder: '건프라 등급·기체명 (예: RG 사자비)...',
         filters: ['ALL', '미개봉', '조립'],
         fields: [
           { key: 'grade', label: '등급 (Grade)', type: 'select', options: ['RG', 'MG', 'PG', 'HG', 'EG', 'OTHER'] },
@@ -649,6 +703,7 @@
       spirits: {
         sub: 'WINE & WHISKY CELLAR',
         ratio: 'ratio-portrait',
+        searchPlaceholder: '위스키·와인 이름 (예: 발베니 12년)...',
         filters: ['ALL', '미개봉', '오픈', '공병'],
         fields: [
           { key: 'title', label: '제품명 (Bottle Name)' },
@@ -696,6 +751,27 @@
       const url = new URL(window.location.href);
       url.searchParams.set('v', String(Date.now()));
       window.location.replace(url.toString());
+    }
+
+    function openAddChoiceModal() {
+      const inputEl = document.getElementById('titleSearchAddInput');
+      document.getElementById('addChoiceTitle').innerText = `Add to ${currentCat.toUpperCase()}`;
+      inputEl.value = '';
+      inputEl.placeholder = CAT_CONFIG[currentCat].searchPlaceholder || '제목 또는 품번 입력...';
+      document.body.classList.add('modal-open');
+      document.getElementById('addChoiceModal').classList.add('open');
+    }
+
+    function closeAddChoiceModal() {
+      document.getElementById('addChoiceModal').classList.remove('open');
+      if (!document.getElementById('editModal').classList.contains('open')) {
+        document.body.classList.remove('modal-open');
+      }
+    }
+
+    function triggerPhotoScanFromModal() {
+      closeAddChoiceModal();
+      document.getElementById('quickScanInput').click();
     }
 
     function getComicRidiUrl(item) {
@@ -1109,6 +1185,138 @@
       return Boolean(proxied);
     }
 
+    function findDuplicateItem(parsed) {
+      const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+      return (archive[currentCat] || []).find(item => {
+        if (currentCat === 'lego') {
+          const s1 = String(item.setNumber || '').replace(/[^0-9]/g, '');
+          const s2 = String(parsed.setNumber || '').replace(/[^0-9]/g, '');
+          if (s1 && s2 && s1 === s2) return true;
+        }
+        const t1 = norm(item.title), t2 = norm(parsed.title);
+        if (!t1 || !t2) return false;
+        if (currentCat === 'art') {
+          const a1 = norm(item.artist), a2 = norm(parsed.artist);
+          return t1 === t2 && (!a1 || !a2 || a1 === a2);
+        }
+        if (currentCat === 'gunpla') {
+          const g1 = norm(item.grade), g2 = norm(parsed.grade);
+          return t1 === t2 && (!g1 || !g2 || g1 === g2);
+        }
+        return t1 === t2;
+      });
+    }
+
+    async function handleTitleSearchAdd() {
+      const inputEl = document.getElementById('titleSearchAddInput');
+      const btnEl = document.getElementById('btnTitleSearchAdd');
+      const query = String(inputEl.value || '').trim();
+      if (!query) {
+        inputEl.focus();
+        return;
+      }
+
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      btnEl.disabled = true;
+      btnEl.innerText = '검색 중...';
+      closeAddChoiceModal();
+
+      try {
+        setStatus(`"${query}" 정보를 검색하는 중...`);
+        const prompts = {
+          art: `The user wants to add this artwork to their archive: "${query}". Fill known details in Korean/English. Output JSON: {"title":"","artist":"","year":"","gallery":"","price":"","size":"","notes":""}`,
+          comics: `The user wants to add this manga/comic series to their archive: "${query}". Identify official Korean title, author, latest published volume number known (integer, 0 if unknown), status ("완결" or "연재중"), objective rating ("1"-"5"), and a short Korean note. Output JSON: {"title":"","author":"","format":"종이책","ownedVol":"","latestVol":0,"status":"연재중","rating":"4","notes":""}`,
+          lego: `The user wants to add this LEGO set to their archive: "${query}". Extract official LEGO set number (digits only), set name, piece count, typical retail price (KRW), and typical current resale price (KRW). Output JSON: {"setNumber":"","title":"","status":"미개봉","purchasePrice":"","resalePrice":"","pieces":"","notes":""}`,
+          gunpla: `The user wants to add this Gunpla kit to their archive: "${query}". Extract grade strictly one of ("RG","MG","PG","HG","EG","OTHER"), model name in Korean, series, and typical price (KRW). Output JSON: {"grade":"RG","title":"","series":"","status":"미개봉","price":"","notes":""}`,
+          spirits: `The user wants to add this whisky/wine/spirit to their archive: "${query}". Extract bottle name, type ("SINGLE MALT","BLENDED","WINE","TRADITIONAL","OTHER"), age/vintage, ABV%, estimated price (KRW), rating ("1"-"5"), and short tasting note in Korean. Output JSON: {"title":"","type":"SINGLE MALT","vintage":"","abv":"","status":"미개봉","price":"","rating":"4","notes":""}`
+        };
+
+        let parsed = { title: query };
+        if (currentCat === 'lego' && /^\d{4,6}$/.test(query)) {
+          parsed.setNumber = query;
+        }
+
+        const apiKey = localStorage.getItem('gemini_api_key');
+        if (apiKey) {
+          try {
+            const aiRes = await callGeminiJson([{ text: prompts[currentCat] }]);
+            parsed = Object.assign(parsed, aiRes);
+          } catch (aiErr) {
+            setStatus(`AI 검색 안내: ${aiErr.message} (기본 정보로 계속 진행합니다)`, 'error');
+          }
+        }
+
+        if (!parsed.title) parsed.title = query;
+
+        if (currentCat === 'comics') {
+          if (!parsed.format) parsed.format = '종이책';
+          let aiLatestVol = Number(parsed.latestVol || 0);
+          if (parsed.title && localStorage.getItem('sheet_sync_url')) {
+            setStatus('카카오 도서 검색으로 최신 발간 권수를 조회하는 중...');
+            try {
+              const kakaoLatestVol = await fetchComicLatestVolFromKakao(parsed.title, parsed.author || '');
+              if (kakaoLatestVol > aiLatestVol) aiLatestVol = kakaoLatestVol;
+            } catch (err) {}
+          }
+          parsed.latestVol = aiLatestVol;
+        }
+
+        const dup = findDuplicateItem(parsed);
+        if (dup) {
+          const info = [
+            dup.setNumber ? `#${dup.setNumber}` : '',
+            dup.grade || '',
+            dup.title || '',
+            dup.format ? `[${dup.format}]` : '',
+            dup.ownedVol ? `(소장: ${dup.ownedVol})` : '',
+            dup.status ? `[${dup.status}]` : ''
+          ].filter(Boolean).join(' ');
+
+          const proceed = confirm(
+            `이미 소장 중인 항목입니다!\n\n${info}\n\n그래도 중복으로 추가 등록할까요?\n(취소를 누르면 등록하지 않고 닫습니다)`
+          );
+          if (!proceed) {
+            setStatus('');
+            return;
+          }
+        }
+
+        let finalImage = FALLBACK_IMG;
+        if (currentCat === 'lego' && parsed.setNumber) {
+          setStatus('레고 품번으로 공식 커버 이미지를 불러오는 중...');
+          try {
+            const officialUrl = await fetchOfficialImageUrl('lego', parsed, apiKey);
+            if (officialUrl && await ensureDisplayableUrl(officialUrl)) finalImage = officialUrl;
+          } catch (e) {}
+        } else if (currentCat === 'comics' && parsed.title) {
+          setStatus('만화책 제목으로 공식 표지 이미지를 불러오는 중...');
+          try {
+            const officialUrl = await fetchOfficialImageUrl('comics', parsed, apiKey);
+            if (officialUrl && await ensureDisplayableUrl(officialUrl)) finalImage = officialUrl;
+          } catch (e) {}
+        } else if (currentCat !== 'art' && apiKey) {
+          try {
+            const officialUrl = await fetchOfficialImageUrl(currentCat, parsed, apiKey);
+            if (officialUrl && await ensureDisplayableUrl(officialUrl)) finalImage = officialUrl;
+          } catch (e) {}
+        }
+
+        const newItem = Object.assign({ id: String(Date.now()), image: finalImage }, parsed);
+        archive[currentCat].unshift(newItem);
+        cfIndex = 0; cfCurrentPos = 0; cfTargetPos = 0;
+        saveAll();
+        if (!document.getElementById('statusMsg').classList.contains('error')) setStatus('');
+        openEditModal(newItem.id);
+      } catch (err) {
+        setStatus('제목 검색 오류: ' + err.message, 'error');
+      } finally {
+        btnEl.disabled = false;
+        btnEl.innerText = '검색 추가';
+      }
+    }
+
     async function handleQuickScan(e) {
       const file = e.target.files?.[0];
       e.target.value = '';
@@ -1152,26 +1360,7 @@
           parsed.latestVol = aiLatestVol;
         }
 
-        const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
-        const dup = (archive[currentCat] || []).find(item => {
-          if (currentCat === 'lego') {
-            const s1 = String(item.setNumber || '').replace(/[^0-9]/g, '');
-            const s2 = String(parsed.setNumber || '').replace(/[^0-9]/g, '');
-            if (s1 && s2 && s1 === s2) return true;
-          }
-          const t1 = norm(item.title), t2 = norm(parsed.title);
-          if (!t1 || !t2) return false;
-          if (currentCat === 'art') {
-            const a1 = norm(item.artist), a2 = norm(parsed.artist);
-            return t1 === t2 && (!a1 || !a2 || a1 === a2);
-          }
-          if (currentCat === 'gunpla') {
-            const g1 = norm(item.grade), g2 = norm(parsed.grade);
-            return t1 === t2 && (!g1 || !g2 || g1 === g2);
-          }
-          return t1 === t2;
-        });
-
+        const dup = findDuplicateItem(parsed);
         if (dup) {
           const info = [
             dup.setNumber ? `#${dup.setNumber}` : '',
