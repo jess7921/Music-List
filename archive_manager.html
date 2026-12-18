@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v2.2)</title>
+  <title>ARCHIVE — Physical Object Collection (v2.3)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,6 +34,11 @@
     }
 
     * { box-sizing: border-box; }
+    html, body {
+      overflow-x: hidden;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
     body {
       margin: 0;
       padding: calc(18px + env(safe-area-inset-top)) 24px calc(72px + env(safe-area-inset-bottom));
@@ -43,6 +48,7 @@
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
     }
+    body.modal-open { overflow: hidden; }
     .container { max-width: 1140px; margin: 0 auto; }
     .hidden { display: none !important; }
 
@@ -421,12 +427,16 @@
       display: none; position: fixed; inset: 0; background: rgba(5,5,7,0.86);
       backdrop-filter: blur(6px); z-index: 1000; padding: 16px;
       overflow-y: auto; align-items: center; justify-content: center;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
       background: var(--surface); border: 1px solid var(--hairline-strong);
       border-radius: 3px; width: 100%; max-width: 560px; padding: 24px;
-      max-height: 92vh; overflow-y: auto;
+      max-height: 90dvh; overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
     .modal-header {
       display: flex; align-items: center; justify-content: space-between;
@@ -444,8 +454,11 @@
       .brand-name { font-size: 22px; letter-spacing: 3.5px; }
       .brand-sub, .hide-mobile { display: none; }
       .nav-right-row { width: 100%; margin-left: 0; justify-content: space-between; }
-      .search-input { width: 150px; }
+      .search-input { width: 150px; font-size: 16px; }
       .search-input:focus { width: 170px; }
+      .input, .select, .textarea { font-size: 16px; }
+      .modal-backdrop { padding: 10px; align-items: flex-start; }
+      .modal-box { padding: 18px 16px; max-height: calc(100dvh - 20px); margin: auto 0; }
       .cover-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
     }
   </style>
@@ -457,7 +470,7 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v2.2</span>
+        <span class="version-tag" id="appVersionTag">v2.3</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
@@ -569,7 +582,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v2.2';
+    const APP_VERSION = 'v2.3';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
@@ -689,7 +702,7 @@
       const custom = String(item?.ridiUrl || '').trim();
       if (/^(https?:\/\/|ridi:\/\/|ridibooks:\/\/)/i.test(custom)) return custom;
       const title = String(item?.title || '').trim();
-      if (!title) return 'https://ridibooks.com/library';
+      if (!title) return 'https://ridibooks.com';
       return `https://ridibooks.com/search?q=${encodeURIComponent(title)}`;
     }
 
@@ -1385,10 +1398,21 @@
       document.getElementById('ef-ridiUrl')?.addEventListener('input', syncModalRidiBtn);
       document.getElementById('ef-title')?.addEventListener('input', syncModalRidiBtn);
 
-      document.getElementById('editModal').classList.add('open');
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      document.body.classList.add('modal-open');
+      const modalEl = document.getElementById('editModal');
+      modalEl.classList.add('open');
+      const boxEl = modalEl.querySelector('.modal-box');
+      if (boxEl) boxEl.scrollTop = 0;
     }
 
-    function closeEditModal() { document.getElementById('editModal').classList.remove('open'); editingId = null; }
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+      document.body.classList.remove('modal-open');
+      editingId = null;
+    }
 
     async function saveEditModal() {
       let item = editingId ? archive[currentCat].find(x => x.id === editingId) : null;
