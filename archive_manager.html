@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ARCHIVE — Physical Object Collection (v2.1)</title>
+  <title>ARCHIVE — Physical Object Collection (v2.2)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -457,18 +457,15 @@
       <div class="brand-lockup">
         <h1 class="brand-name">ARCHIVE</h1>
         <span class="brand-sub" id="brandSub">CURATED OBJECTS</span>
-        <span class="version-tag" id="appVersionTag">v2.1</span>
+        <span class="version-tag" id="appVersionTag">v2.2</span>
       </div>
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
-        <button class="icon-action-btn" onclick="pullFromSheet(true)" title="Sync">
+        <button class="icon-action-btn" onclick="syncAndUpdate()" title="Sync & Update">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
-        </button>
-        <button class="icon-action-btn" onclick="forceAppUpdate()" title="Force Reload Latest Version">
-          <span style="font-size:10px; letter-spacing:0.5px;">UPDATE</span>
         </button>
         <button class="icon-action-btn" onclick="toggleSettings()" title="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -507,10 +504,6 @@
       <div class="form-group">
         <label>Google Sheets Apps Script URL (/exec)</label>
         <input id="sheetUrlInput" type="text" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
-      </div>
-      <div class="form-group">
-        <label>iOS RIDI Shortcut Name (아이폰 단축어 이름)</label>
-        <input id="ridiShortcutInput" type="text" class="input" placeholder="리디열기" />
       </div>
       <div style="display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; margin-top:14px;">
         <div style="display:flex; gap:6px;">
@@ -576,8 +569,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v2.1';
-    const DEFAULT_RIDI_SHORTCUT = '리디열기';
+    const APP_VERSION = 'v2.2';
     const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#111113"/><rect x="40" y="40" width="120" height="120" fill="none" stroke="#2e2e32" stroke-width="1.5"/></svg>`
@@ -610,7 +602,7 @@
           { key: 'latestVol', label: '최신 발간 권수 (숫자)' },
           { key: 'status', label: '완결 여부', type: 'select', options: ['연재중', '완결'] },
           { key: 'rating', label: '평점 (1-5)', type: 'select', options: ['5', '4', '3', '2', '1'] },
-          { key: 'ridiUrl', label: '리디 링크 (선택 · 리디 앱 공유 링크 붙여넣기)' },
+          { key: 'ridiUrl', label: '리디 링크 (리디 앱 공유 링크 붙여넣기 → 앱 바로 열기)' },
           { key: 'notes', label: '메모 / 책장 위치', type: 'textarea' }
         ]
       },
@@ -679,8 +671,9 @@
     const hasComicNew = (item) => Number(item.latestVol || 0) > parseVolNum(item.ownedVol);
     const isComicEbook = (item) => item && item.format === '이북';
 
-    async function forceAppUpdate() {
-      setStatus('최신 버전을 불러오는 중입니다...');
+    async function syncAndUpdate() {
+      setSyncBadge('syncing', 'UPDATING');
+      setStatus('최신 버전 확인 및 시트 동기화를 준비하는 중...');
       if ('caches' in window) {
         try {
           const keys = await caches.keys();
@@ -692,96 +685,12 @@
       window.location.replace(url.toString());
     }
 
-    function isIOSDevice() {
-      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    }
-
-    function getRidiShortcutName() {
-      return (localStorage.getItem('ridi_shortcut_name') || DEFAULT_RIDI_SHORTCUT).trim() || DEFAULT_RIDI_SHORTCUT;
-    }
-
     function getComicRidiUrl(item) {
       const custom = String(item?.ridiUrl || '').trim();
       if (/^(https?:\/\/|ridi:\/\/|ridibooks:\/\/)/i.test(custom)) return custom;
       const title = String(item?.title || '').trim();
       if (!title) return 'https://ridibooks.com/library';
       return `https://ridibooks.com/search?q=${encodeURIComponent(title)}`;
-    }
-
-    async function copyTextToClipboard(text) {
-      const value = String(text || '').trim();
-      if (!value) return false;
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await Promise.race([
-            navigator.clipboard.writeText(value),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 250))
-          ]);
-          return true;
-        }
-      } catch (e) {}
-
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = value;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.top = '-9999px';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        ta.setSelectionRange(0, value.length);
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        return ok;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    async function openRidiApp(title, customUrl = '') {
-      const cleanTitle = String(title || '').trim();
-      const copied = cleanTitle ? await copyTextToClipboard(cleanTitle) : false;
-
-      if (isIOSDevice()) {
-        const shortcutName = getRidiShortcutName();
-        const shortcutUrl = cleanTitle
-          ? `shortcuts://run-shortcut?name=${encodeURIComponent(shortcutName)}&input=text&text=${encodeURIComponent(cleanTitle)}`
-          : `shortcuts://run-shortcut?name=${encodeURIComponent(shortcutName)}`;
-
-        setStatus(
-          copied
-            ? `"${cleanTitle}" 제목 복사 완료 → 리디 앱을 여는 중...`
-            : `단축어(${shortcutName})로 리디 앱을 여는 중...`
-        );
-        clearTimeout(statusClearTimer);
-        statusClearTimer = setTimeout(() => setStatus(''), 3500);
-
-        window.location.href = shortcutUrl;
-        return;
-      }
-
-      const targetUrl = getComicRidiUrl({ title: cleanTitle, ridiUrl: customUrl });
-      setStatus(
-        copied
-          ? `"${cleanTitle}" 제목 복사 완료 · 리디 웹 페이지를 열었습니다.`
-          : '리디 웹 페이지를 열었습니다.'
-      );
-      clearTimeout(statusClearTimer);
-      statusClearTimer = setTimeout(() => setStatus(''), 3500);
-      window.open(targetUrl, '_blank', 'noopener');
-    }
-
-    function openRidiById(id, ev) {
-      if (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-      const item = (archive.comics || []).find(x => x.id === id);
-      if (!item) return;
-      openRidiApp(item.title || '', item.ridiUrl || '');
     }
 
     function getDisplayImgSrc(rawUrl) {
@@ -893,7 +802,6 @@
 
       document.getElementById('apiKeyInput').value = localStorage.getItem('gemini_api_key') || '';
       document.getElementById('sheetUrlInput').value = localStorage.getItem('sheet_sync_url') || '';
-      document.getElementById('ridiShortcutInput').value = getRidiShortcutName();
 
       switchCategory(currentCat, false);
       setViewMode(viewMode, false);
@@ -953,11 +861,8 @@
     async function saveSettings() {
       const k = document.getElementById('apiKeyInput').value.trim();
       const u = document.getElementById('sheetUrlInput').value.trim();
-      const sc = document.getElementById('ridiShortcutInput').value.trim() || DEFAULT_RIDI_SHORTCUT;
       if (k) safeSetStorage('gemini_api_key', k); else safeRemoveStorage('gemini_api_key');
       if (u) safeSetStorage('sheet_sync_url', u); else safeRemoveStorage('sheet_sync_url');
-      safeSetStorage('ridi_shortcut_name', sc);
-      document.getElementById('ridiShortcutInput').value = sc;
       proxyWarningShown = false;
       toggleSettings();
       if (u) await pullFromSheet(true);
@@ -1432,15 +1337,16 @@
       googleImgLink.href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(qText)}`;
       googleImgLink.innerText = currentCat === 'lego' ? 'GOOGLE 박스 검색 ↗' : 'GOOGLE 이미지 검색 ↗';
 
-      let ridiModalBtn = document.getElementById('btnModalRidiOpen');
-      if (!ridiModalBtn) {
-        ridiModalBtn = document.createElement('button');
-        ridiModalBtn.id = 'btnModalRidiOpen';
-        ridiModalBtn.type = 'button';
-        ridiModalBtn.className = 'btn btn-sm btn-ridi';
-        ridiModalBtn.style.marginBottom = '12px';
-        ridiModalBtn.style.marginLeft = '6px';
-        googleImgLink.after(ridiModalBtn);
+      let ridiModalLink = document.getElementById('btnModalRidiOpen');
+      if (!ridiModalLink) {
+        ridiModalLink = document.createElement('a');
+        ridiModalLink.id = 'btnModalRidiOpen';
+        ridiModalLink.target = '_blank';
+        ridiModalLink.rel = 'noopener';
+        ridiModalLink.className = 'btn btn-sm btn-ridi';
+        ridiModalLink.style.marginBottom = '12px';
+        ridiModalLink.style.marginLeft = '6px';
+        googleImgLink.after(ridiModalLink);
       }
 
       const fields = CAT_CONFIG[currentCat].fields;
@@ -1460,17 +1366,17 @@
 
       const syncModalRidiBtn = () => {
         if (currentCat !== 'comics') {
-          ridiModalBtn.classList.add('hidden');
+          ridiModalLink.classList.add('hidden');
           return;
         }
         const curFormat = document.getElementById('ef-format')?.value || '종이책';
         const curRidi = document.getElementById('ef-ridiUrl')?.value.trim() || '';
         const curTitle = document.getElementById('ef-title')?.value.trim() || '';
         const shouldShow = curFormat === '이북' || Boolean(curRidi);
-        ridiModalBtn.classList.toggle('hidden', !shouldShow);
+        ridiModalLink.classList.toggle('hidden', !shouldShow);
         if (shouldShow) {
-          ridiModalBtn.innerText = isIOSDevice() ? 'RIDI 앱 열기 (제목 복사)' : 'RIDI 열기 ↗';
-          ridiModalBtn.onclick = () => openRidiApp(curTitle, curRidi);
+          ridiModalLink.href = getComicRidiUrl({ title: curTitle, ridiUrl: curRidi });
+          ridiModalLink.innerText = curRidi ? 'RIDI 바로 열기 ↗' : 'RIDI에서 검색 ↗';
         }
       };
 
@@ -1573,12 +1479,8 @@
 
     function buildRidiButtonsHtml(item) {
       const hasDirect = Boolean(String(item.ridiUrl || '').trim());
-      const appLabel = isIOSDevice() ? 'RIDI 앱 열기 (제목 복사)' : 'RIDI 열기 ↗';
-      let html = `<button type="button" class="btn btn-sm btn-ridi" onclick="openRidiById('${escapeHtml(item.id)}', event)">${appLabel}</button>`;
-      if (hasDirect) {
-        html += `<a class="btn btn-sm" href="${escapeHtml(getComicRidiUrl(item))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">RIDI 링크 ↗</a>`;
-      }
-      return html;
+      const label = hasDirect ? 'RIDI 바로 열기 ↗' : 'RIDI에서 검색 ↗';
+      return `<a class="btn btn-sm btn-ridi" href="${escapeHtml(getComicRidiUrl(item))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${label}</a>`;
     }
 
     function buildShowcaseHtml(item) {
