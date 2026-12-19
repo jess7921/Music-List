@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09090b" />
-  <title>SLEEVE — Physical Sound Archive (v2.4)</title>
+  <title>SLEEVE — Physical Sound Archive (v2.5)</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1140,7 +1140,7 @@
       background: rgba(5, 5, 7, 0.86);
       backdrop-filter: blur(6px);
       z-index: 1000;
-      padding: 16px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
       overflow-y: auto;
       align-items: center;
       justify-content: center;
@@ -1154,18 +1154,22 @@
       border-radius: 3px;
       width: 100%;
       max-width: 560px;
-      padding: 24px;
-      max-height: 90dvh;
+      padding: 0 24px 24px;
+      max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       box-shadow: 0 32px 64px rgba(0, 0, 0, 0.95);
     }
     .modal-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 14px;
+      padding: 18px 0 14px;
       margin-bottom: 18px;
       border-bottom: 1px solid var(--hairline);
     }
@@ -1180,7 +1184,9 @@
       background: none;
       border: none;
       color: var(--text-dim);
-      font-size: 18px;
+      font-size: 20px;
+      line-height: 1;
+      padding: 4px 6px;
       cursor: pointer;
     }
     .modal-close:hover { color: var(--text); }
@@ -1229,7 +1235,6 @@
     }
     .wizard-step-card.is-active { border-color: var(--gold-line); }
     .wizard-step-card.is-done { border-color: rgba(239, 236, 230, 0.35); }
-    .wizard-step-card.is-skipped { opacity: 0.45; }
     .wizard-step-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
     .wizard-thumb {
       width: 48px;
@@ -1325,8 +1330,15 @@
       .cover-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
       .cf-stage { height: 200px; }
       .cf-item { width: 146px; height: 146px; }
-      .modal-backdrop { padding: 10px; align-items: flex-start; }
-      .modal-box { padding: 18px 16px; max-height: calc(100dvh - 20px); margin: auto 0; }
+      .modal-backdrop {
+        padding: calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));
+        align-items: flex-start;
+      }
+      .modal-box {
+        padding: 0 16px 18px;
+        max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        margin: 0 auto;
+      }
       .wizard-step-card { flex-direction: column; align-items: stretch; }
       .wizard-step-actions { justify-content: flex-end; }
     }
@@ -1338,7 +1350,7 @@
     <div class="header">
       <div class="brand-lockup">
         <h1 class="brand-name" onclick="location.href='archive_manager.html'" style="cursor:pointer;" title="ARCHIVE로 전환">SLEEVE</h1>
-        <span class="version-tag">v2.4</span>
+        <span class="version-tag">v2.5</span>
         <span class="brand-sub">LP · CD · TAPE</span>
       </div>
 
@@ -1501,7 +1513,6 @@
           </div>
           <div class="wizard-step-actions">
             <label class="btn btn-sm btn-gold" for="wizInput-front" id="wizBtn-front">Capture</label>
-            <button type="button" class="btn btn-sm" onclick="skipWizardStep('front')" id="wizSkip-front">Skip</button>
           </div>
           <input id="wizInput-front" type="file" accept="image/*" style="display:none;" onchange="handleWizardFile(event, 'front')" />
         </div>
@@ -1516,7 +1527,6 @@
           </div>
           <div class="wizard-step-actions">
             <label class="btn btn-sm btn-gold" for="wizInput-back" id="wizBtn-back">Capture</label>
-            <button type="button" class="btn btn-sm" onclick="skipWizardStep('back')" id="wizSkip-back">Skip</button>
           </div>
           <input id="wizInput-back" type="file" accept="image/*" style="display:none;" onchange="handleWizardFile(event, 'back')" />
         </div>
@@ -1531,7 +1541,6 @@
           </div>
           <div class="wizard-step-actions">
             <label class="btn btn-sm btn-gold" for="wizInput-label" id="wizBtn-label">Capture</label>
-            <button type="button" class="btn btn-sm" onclick="skipWizardStep('label')" id="wizSkip-label">Skip</button>
           </div>
           <input id="wizInput-label" type="file" accept="image/*" style="display:none;" onchange="handleWizardFile(event, 'label')" />
         </div>
@@ -1765,7 +1774,7 @@
         marketLinkBtn: '마켓 ↗',
         marketLowest: (p, cnt) => `<span class="price-accent">${p}</span> · 매물 ${cnt}장`,
         marketNoListing: (cnt) => `매물 ${cnt}장 (호가 없음)`,
-        wizardTitle: '새 음반 3단계 스캔',
+        wizardTitle: '새 음반 스캔',
         wizStep1Title: '01. 앞면 표지',
         wizStep1Desc: '자켓 아트워크 · 앨범명 · 아티스트 인식',
         wizStep2Title: '02. 뒷면 바코드',
@@ -1774,8 +1783,6 @@
         wizStep3Desc: '바코드 없는 구반용 카탈로그 번호 판독',
         wizCapture: '촬영',
         wizRetake: '재촬영',
-        wizSkip: '건너뛰기',
-        wizSkipped: '건너뜀',
         wizReset: '초기화',
         wizCancel: '취소',
         wizSubmit: 'AI 분석 및 등록',
@@ -1830,7 +1837,7 @@
         marketLinkBtn: 'Market ↗',
         marketLowest: (p, cnt) => `<span class="price-accent">${p}</span> · ${cnt} for sale`,
         marketNoListing: (cnt) => `${cnt} for sale`,
-        wizardTitle: '3-Step Release Scanner',
+        wizardTitle: 'Release Scanner',
         wizStep1Title: '01. Front Cover',
         wizStep1Desc: 'Artwork, album title & artist recognition',
         wizStep2Title: '02. Back Barcode',
@@ -1839,8 +1846,6 @@
         wizStep3Desc: 'Catalog number for vintage non-barcode LPs',
         wizCapture: 'Capture',
         wizRetake: 'Retake',
-        wizSkip: 'Skip',
-        wizSkipped: 'Skipped',
         wizReset: 'Reset',
         wizCancel: 'Cancel',
         wizSubmit: 'Analyze & Add',
@@ -1881,10 +1886,69 @@
       url.searchParams.set('v', String(Date.now()));
       window.location.replace(url.toString());
     }
+    let modalHistoryPushed = false;
+    let suppressNextPopState = false;
+
     function syncModalBodyLock() {
       const anyOpen = !!document.querySelector('.modal-backdrop.open');
       document.body.classList.toggle('modal-open', anyOpen);
+      if (anyOpen && !modalHistoryPushed) {
+        try {
+          history.pushState({ sleeveModal: true }, '');
+          modalHistoryPushed = true;
+        } catch (e) {}
+      } else if (!anyOpen && modalHistoryPushed) {
+        modalHistoryPushed = false;
+        if (!suppressNextPopState) {
+          try { history.back(); } catch (e) {}
+        }
+        suppressNextPopState = false;
+      }
     }
+
+    function closeTopmostModal() {
+      if (document.getElementById('pickerModal')?.classList.contains('open')) { closePickerModal(); return true; }
+      if (document.getElementById('trackEditModal')?.classList.contains('open')) { closeTrackEditModal(); return true; }
+      if (document.getElementById('editModal')?.classList.contains('open')) { closeEditModal(); return true; }
+      if (document.getElementById('detailModal')?.classList.contains('open')) { closeDetailModal(); return true; }
+      if (document.getElementById('scanWizardModal')?.classList.contains('open')) { closeScanWizard(); return true; }
+      return false;
+    }
+
+    window.addEventListener('popstate', () => {
+      if (document.querySelector('.modal-backdrop.open')) {
+        suppressNextPopState = true;
+        modalHistoryPushed = false;
+        closeTopmostModal();
+      }
+    });
+
+    // iOS 홈 화면 웹앱(PWA)에서도 왼쪽 끝 스와이프 제스처로 모달 닫기
+    (function bindModalEdgeSwipeClose() {
+      let sx = 0, sy = 0, tracking = false;
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        if (!document.querySelector('.modal-backdrop.open')) return;
+        const touch = e.touches[0];
+        if (touch.clientX <= 36) {
+          sx = touch.clientX;
+          sy = touch.clientY;
+          tracking = true;
+        } else {
+          tracking = false;
+        }
+      }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - sx;
+        const dy = Math.abs(touch.clientY - sy);
+        if (dx > 75 && dy < 70) {
+          closeTopmostModal();
+        }
+      }, { passive: true });
+    })();
 
     function getAlbumReview(album) {
       if (!album) return '';
@@ -1953,7 +2017,6 @@
       front: null,
       back: null,
       label: null,
-      skipped: { front: false, back: false, label: false },
       activeStep: 'front'
     };
 
@@ -2436,7 +2499,11 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeAllDropdowns();
+      if (e.key === 'Escape') {
+        closeAllDropdowns();
+        closeTopmostModal();
+        return;
+      }
       if (viewMode !== 'coverflow') return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (document.querySelector('.modal-backdrop.open')) return;
@@ -2669,7 +2736,6 @@
         front: null,
         back: null,
         label: null,
-        skipped: { front: false, back: false, label: false },
         activeStep: 'front'
       };
       ['front', 'back', 'label'].forEach(s => {
@@ -2688,22 +2754,13 @@
         const maxDim = stepKey === 'front' ? 720 : 980;
         const b64 = await resizeImageToBase64(file, maxDim, 0.86);
         wizardData[stepKey] = b64;
-        wizardData.skipped[stepKey] = false;
 
-        if (stepKey === 'front' && !wizardData.back && !wizardData.skipped.back) wizardData.activeStep = 'back';
-        else if (stepKey === 'back' && !wizardData.label && !wizardData.skipped.label) wizardData.activeStep = 'label';
+        if (stepKey === 'front' && !wizardData.back) wizardData.activeStep = 'back';
+        else if (stepKey === 'back' && !wizardData.label) wizardData.activeStep = 'label';
         renderWizardUI();
       } catch (e) {
         alert(e.message);
       }
-    }
-
-    function skipWizardStep(stepKey) {
-      wizardData[stepKey] = null;
-      wizardData.skipped[stepKey] = true;
-      if (stepKey === 'front') wizardData.activeStep = 'back';
-      else if (stepKey === 'back') wizardData.activeStep = 'label';
-      renderWizardUI();
     }
 
     function renderWizardUI() {
@@ -2729,25 +2786,20 @@
         const card = document.getElementById(`wizCard-${key}`);
         const thumb = document.getElementById(`wizThumb-${key}`);
         const btn = document.getElementById(`wizBtn-${key}`);
-        const skipBtn = document.getElementById(`wizSkip-${key}`);
-        if (!card || !thumb || !btn || !skipBtn) return;
+        if (!card || !thumb || !btn) return;
 
         const imgData = wizardData[key];
-        const isSkipped = wizardData.skipped[key];
         const isActive = wizardData.activeStep === key;
 
         card.classList.toggle('is-active', isActive && !imgData);
         card.classList.toggle('is-done', !!imgData);
-        card.classList.toggle('is-skipped', isSkipped && !imgData);
 
         if (imgData) {
           thumb.innerHTML = `<img src="${imgData}" alt="${key}" />`;
           btn.innerText = t('wizRetake');
-          skipBtn.innerText = 'OK';
         } else {
-          thumb.innerHTML = isSkipped ? '—' : num;
+          thumb.innerHTML = num;
           btn.innerText = t('wizCapture');
-          skipBtn.innerText = isSkipped ? t('wizSkipped') : t('wizSkip');
         }
       });
 
