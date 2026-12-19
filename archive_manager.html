@@ -481,6 +481,120 @@
       .modal-box { padding: 18px 16px; max-height: calc(100dvh - 20px); margin: auto 0; }
       .cover-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
     }
+    /* === SLEEVE / ARCHIVE 공통 헤더 동기화 === */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 54px;
+  padding-bottom: 18px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 35px;
+}
+.brand-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 5px;
+  line-height: 1;
+  color: var(--text);
+  cursor: pointer;
+}
+.brand-sub {
+  display: none !important;
+}
+.version-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  line-height: 1;
+  color: var(--gold);
+  background: var(--gold-dim);
+  border: 1px solid var(--gold-line);
+  flex-shrink: 0;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  margin-right: 2px;
+  border-right: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.icon-action-btn,
+.camera-trigger-btn {
+  height: 32px;
+}
+
+@media (max-width: 600px) {
+  .header {
+    gap: 8px;
+    min-height: 44px;
+    padding-bottom: 14px;
+    margin-bottom: 12px;
+  }
+  .brand-lockup {
+    gap: 6px;
+    min-height: 28px;
+  }
+  .brand-name {
+    font-size: 21px;
+    letter-spacing: 2.5px;
+  }
+  .version-tag {
+    height: 20px;
+    padding: 0 6px;
+    font-size: 9.5px;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  .sync-badge {
+    padding: 0 2px;
+    margin-right: 0;
+    border-right: none;
+  }
+  #syncBadgeText {
+    display: none;
+  }
+  .icon-action-btn {
+    height: 28px;
+    min-width: 28px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+  .camera-trigger-btn {
+    height: 28px;
+    padding: 0 10px;
+  }
+}
   </style>
 </head>
 <body>
