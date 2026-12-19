@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09090b" />
-  <title>SLEEVE — Physical Sound Archive</title>
+  <title>SLEEVE — Physical Sound Archive (v2.4)</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -157,7 +157,7 @@
     .brand-lockup {
       display: flex;
       align-items: baseline;
-      gap: 14px;
+      gap: 10px;
     }
     .brand-name {
       margin: 0;
@@ -175,6 +175,17 @@
       letter-spacing: 2px;
       color: var(--text-dim);
       text-transform: uppercase;
+    }
+    .version-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      background: var(--gold-dim);
+      border: 1px solid var(--gold-line);
+      padding: 1px 6px;
+      border-radius: 2px;
+      flex-shrink: 0;
     }
 
     .header-actions {
@@ -1295,11 +1306,17 @@
     }
     @media (max-width: 600px) {
       body { padding: calc(14px + env(safe-area-inset-top)) 14px calc(56px + env(safe-area-inset-bottom)); }
-      .brand-name { font-size: 23px; letter-spacing: 3.5px; }
+      .header { gap: 8px; }
+      .brand-lockup { gap: 6px; align-items: center; }
+      .brand-name { font-size: 21px; letter-spacing: 2.5px; }
       .showcase-title { font-size: 21px; }
       .brand-sub { display: none; }
       .hide-mobile { display: none; }
-      .sync-badge { border-right: none; padding: 0 4px; }
+      .header-actions { gap: 5px; }
+      .sync-badge { border-right: none; padding: 0 2px; margin-right: 0; }
+      #syncBadgeText { display: none; }
+      .icon-action-btn { height: 28px; min-width: 28px; padding: 0 7px; font-size: 10.5px; }
+      .camera-trigger-btn { height: 28px; padding: 0 10px; }
       .view-switcher, .media-filter-group { border-right: none; padding-right: 0; }
       .search-input { width: 145px; }
       .search-input:focus { width: 175px; }
@@ -1320,13 +1337,13 @@
     <!-- SLEEVE 에디토리얼 헤더 -->
     <div class="header">
       <div class="brand-lockup">
-        <h1 class="brand-name">SLEEVE</h1>
+        <h1 class="brand-name" onclick="location.href='archive_manager.html'" style="cursor:pointer;" title="ARCHIVE로 전환">SLEEVE</h1>
+        <span class="version-tag">v2.4</span>
         <span class="brand-sub">LP · CD · TAPE</span>
       </div>
 
       <div class="header-actions">
         <span id="syncBadge" class="sync-badge"><span class="sync-dot"></span><span id="syncBadgeText">LOCAL</span></span>
-        <a class="icon-action-btn" href="archive_manager.html" onclick="event.preventDefault(); location.href='archive_manager.html';" style="text-decoration:none;">ARCHIVE</a>
         <button id="langToggleBtn" class="icon-action-btn" onclick="toggleLanguage()" title="Switch Language">KO</button>
         <button class="icon-action-btn" onclick="syncAndUpdate()" title="Sync & Update">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
