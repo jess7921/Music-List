@@ -2062,5 +2062,27 @@
       }).join('');
     }
   </script>
+  <script>
+(function() {
+  const h1 = document.querySelector('.brand-name');
+  if (h1) {
+    h1.style.cursor = 'pointer';
+    h1.title = 'SLEEVE로 전환';
+    h1.onclick = () => { location.href = 'album_manager.html?v=' + Date.now(); };
+  }
+  const ver = document.getElementById('appVersionTag');
+  if (ver) ver.textContent = 'v2.5';
+  const style = document.createElement('style');
+  style.textContent = `
+    .brand-sub { display: none !important; }
+    .header { min-height: 54px; align-items: center; }
+    .brand-lockup { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+    .version-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; font-size: 10px; line-height: 1; }
+    .icon-action-btn, .camera-trigger-btn { height: 32px; line-height: 1; }
+    .icon-action-btn svg, .camera-trigger-btn svg { width: 14px; height: 14px; display: block; flex-shrink: 0; }
+  `;
+  document.head.appendChild(style);
+})();
+</script>
 </body>
 </html>
